@@ -238,6 +238,12 @@ const Dashboard = () => {
               <span style={{ fontSize: '24px' }}>🧾</span>
               <span style={{ fontWeight: '500' }}>{isAdmin ? 'Toutes les factures' : 'Mes factures'}</span>
             </a>
+            {['comptable', 'admin', 'super_admin'].includes(user.role) && (
+  <a href="/tva" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#ede7f6', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #673ab7' }}>
+    <span style={{ fontSize: '24px' }}>📊</span>
+    <span style={{ fontWeight: '500' }}>État de TVA</span>
+  </a>
+)}
 
             <a href="/produits" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#e8f5e9', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #4caf50' }}>
               <span style={{ fontSize: '24px' }}>☀️</span>
