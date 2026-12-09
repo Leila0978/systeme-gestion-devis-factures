@@ -8,6 +8,7 @@ import Factures from './pages/Factures';
 import Produits from './pages/Produits';
 import Clients from './pages/Clients';
 import Collaborateurs from './pages/Collaborateurs';
+import EtatTVA from './pages/EtatTVA';
 
 function App() {
   return (
@@ -22,6 +23,8 @@ function App() {
         <Route path="/produits" element={<Produits />} />
         <Route path="/clients" element={<Clients />} />
         <Route path="/collaborateurs" element={<Collaborateurs />} />
+        <Route path="/tva" element={<EtatTVA />} />
+        
       </Routes>
     </Router>
   );
