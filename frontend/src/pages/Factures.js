@@ -35,10 +35,11 @@ const Factures = () => {
     }
   };
 
+  // Étape 5 : statut réel de la transmission (en_attente, envoye, accepte, rejete, erreur)
   const checkPeppolStatus = async (id) => {
     try {
       const res = await axios.get(`${API_URL}/peppol/facture/${id}/status`, config);
-      setPeppolStatus(prev => ({ ...prev, [id]: res.data.data.sent }));
+      setPeppolStatus(prev => ({ ...prev, [id]: res.data.data.transmission }));
     } catch (err) {
       console.error('Erreur statut PEPPOL:', err);
     }
@@ -86,25 +87,42 @@ const Factures = () => {
     }
   };
 
-  const sendPeppol = async (id) => {
-    if (!window.confirm('Envoyer cette facture via le réseau PEPPOL ?')) return;
-    
+  // Étape 5 : le serveur fait les contrôles C0 à C6 et renvoie un message clair, qu'on affiche tel quel.
+  const sendPeppol = async (id, verificationFaite = false) => {
+    if (!verificationFaite && !window.confirm('Envoyer cette facture via le réseau PEPPOL ?')) return;
+
     setPeppolLoading(prev => ({ ...prev, [id]: true }));
-    
+
     try {
-      const res = await axios.post(`${API_URL}/peppol/facture/${id}/send`, {}, config);
-      
-      if (res.data.success) {
-        alert(`✅ Facture envoyée via PEPPOL !\n\nTransaction ID: ${res.data.data.transactionId}\nStatut: ${res.data.data.status}\nRéseau: ${res.data.data.network}`);
-        setPeppolStatus(prev => ({ ...prev, [id]: true }));
-      }
+      const res = await axios.post(`${API_URL}/peppol/facture/${id}/send`, verificationFaite ? { verificationFaite: true } : {}, config);
+      alert(`${res.status === 202 ? '📨' : '✅'} ${res.data.message}${res.data.avertissement ? `\n\n⚠️ ${res.data.avertissement}` : ''}`);
     } catch (err) {
-      alert('Erreur lors de l\'envoi PEPPOL');
+      const d = err.response?.data || {};
+      if (err.response?.status === 409 && d.code === 'verification') {
+        if (window.confirm(`${d.message}\n\nAvez-vous vérifié sur la plateforme que la facture n'a pas été reçue ? (OK = renvoyer)`)) {
+          setPeppolLoading(prev => ({ ...prev, [id]: false }));
+          return sendPeppol(id, true);
+        }
+      } else {
+        const details = Array.isArray(d.details) && d.details.length ? `\n\nDétail : ${d.details.join(' ; ')}` : '';
+        alert(`❌ ${d.message || "Erreur lors de l'envoi PEPPOL"}${details}`);
+      }
       console.error(err);
     } finally {
       setPeppolLoading(prev => ({ ...prev, [id]: false }));
+      checkPeppolStatus(id);
     }
   };
+
+  // Libellé et couleur du bouton selon le statut de la transmission
+  const STATUTS_PEPPOL = {
+    en_attente: { label: '⏳ En cours', bg: '#9e9e9e', bloque: true },
+    envoye: { label: '📨 Envoyée', bg: '#2196f3', bloque: true },
+    accepte: { label: '✅ Transmise', bg: '#4caf50', bloque: true },
+    rejete: { label: '⚠️ Rejetée — renvoyer', bg: '#f44336', bloque: false },
+    erreur: { label: '❌ Erreur — renvoyer', bg: '#9c27b0', bloque: false },
+  };
+  const etatPeppol = (id) => STATUTS_PEPPOL[peppolStatus[id]?.statut] || { label: '📤 Envoyer', bg: '#ff9800', bloque: false };
 
   const getStatutBadge = (statut) => {
     const styles = {
@@ -234,21 +252,26 @@ const Factures = () => {
                             </button>
                             {peutEnvoyerPeppol && <button 
                               onClick={() => sendPeppol(f.id_facture)}
-                              disabled={peppolLoading[f.id_facture]}
+                              disabled={peppolLoading[f.id_facture] || etatPeppol(f.id_facture).bloque}
                               style={{ 
                                 padding: '8px 12px', 
-                                background: peppolStatus[f.id_facture] ? '#4caf50' : '#ff9800', 
+                                background: etatPeppol(f.id_facture).bg, 
                                 color: 'white', 
                                 border: 'none', 
                                 borderRadius: '6px', 
-                                cursor: peppolLoading[f.id_facture] ? 'wait' : 'pointer', 
+                                cursor: peppolLoading[f.id_facture] ? 'wait' : (etatPeppol(f.id_facture).bloque ? 'default' : 'pointer'), 
                                 fontSize: '12px',
                                 opacity: peppolLoading[f.id_facture] ? 0.7 : 1
                               }}
-                              title={peppolStatus[f.id_facture] ? 'Déjà envoyé via PEPPOL' : 'Envoyer via le réseau PEPPOL'}
+                              title={peppolStatus[f.id_facture]
+                                ? `Statut PEPPOL : ${peppolStatus[f.id_facture].statut}${peppolStatus[f.id_facture].reference_plateforme ? ` — référence ${peppolStatus[f.id_facture].reference_plateforme}` : ''}${peppolStatus[f.id_facture].motif ? ` — ${peppolStatus[f.id_facture].motif}` : ''}`
+                                : 'Envoyer via le réseau PEPPOL'}
                             >
-                              {peppolLoading[f.id_facture] ? '⏳...' : peppolStatus[f.id_facture] ? '✅ Envoyé' : '📤 Envoyer'}
+                              {peppolLoading[f.id_facture] ? '⏳...' : etatPeppol(f.id_facture).label}
                             </button>}
+                            {!peutEnvoyerPeppol && peppolStatus[f.id_facture] && (
+                              <span style={{ fontSize: '12px', color: '#555' }}>{etatPeppol(f.id_facture).label.replace(' — renvoyer', '')}</span>
+                            )}
                           </div>
                         </td>
                       )}

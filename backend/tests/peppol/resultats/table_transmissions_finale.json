@@ -1,0 +1,58 @@
+[
+  {
+    "id_transmission": 1,
+    "numero_facture": "FACT-2026-0001",
+    "statut": "accepte",
+    "reference_plateforme": "TST-AC3DC444",
+    "nb_tentatives": 1,
+    "motif": ""
+  },
+  {
+    "id_transmission": 2,
+    "numero_facture": "FACT-2026-0009",
+    "statut": "accepte",
+    "reference_plateforme": "TST-A51AA84F",
+    "nb_tentatives": 2,
+    "motif": ""
+  },
+  {
+    "id_transmission": 3,
+    "numero_facture": "FACT-2026-0011",
+    "statut": "accepte",
+    "reference_plateforme": "TST-9DBEC5A2",
+    "nb_tentatives": 1,
+    "motif": ""
+  },
+  {
+    "id_transmission": 4,
+    "numero_facture": "FACT-2026-0008",
+    "statut": "accepte",
+    "reference_plateforme": "TST-FC90F16E",
+    "nb_tentatives": 2,
+    "motif": ""
+  },
+  {
+    "id_transmission": 5,
+    "numero_facture": "FACT-2026-0010",
+    "statut": "accepte",
+    "reference_plateforme": "TST-9702133F",
+    "nb_tentatives": 1,
+    "motif": ""
+  },
+  {
+    "id_transmission": 6,
+    "numero_facture": "FACT-2026-0012",
+    "statut": "accepte",
+    "reference_plateforme": "TST-D7942288",
+    "nb_tentatives": 1,
+    "motif": ""
+  },
+  {
+    "id_transmission": 7,
+    "numero_facture": "FACT-2026-0013",
+    "statut": "accepte",
+    "reference_plateforme": "TST-F503766F",
+    "nb_tentatives": 1,
+    "motif": ""
+  }
+]
