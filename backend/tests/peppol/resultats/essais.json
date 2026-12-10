@@ -1,0 +1,412 @@
+[
+  {
+    "id": "E01",
+    "critere": "CA-07",
+    "controle": "C1",
+    "facture": "FACT-2026-0003 (Jean Dupont, particulier)",
+    "attendu": "Refus, PDF reste le canal, aucune transmission",
+    "obtenu": "422 — « Client particulier : la facture est envoyée en PDF par e-mail, pas via PEPPOL. »",
+    "resultat": "Réussit",
+    "preuve": {
+      "reponse": {
+        "success": false,
+        "code": "C1",
+        "message": "Client particulier : la facture est envoyée en PDF par e-mail, pas via PEPPOL.",
+        "canal": "pdf"
+      },
+      "transmissions": 0,
+      "appels_plateforme": 0
+    },
+    "le": "2026-12-10T11:02:22.264Z"
+  },
+  {
+    "id": "E02",
+    "critere": "SC-4 exception 2b",
+    "controle": "C2",
+    "facture": "FACT-2026-0004 (n° 0876543271)",
+    "attendu": "Refus, message C2, rien n’est envoyé",
+    "obtenu": "422 — « Numéro de TVA du client absent ou invalide : il faut « BE » suivi du numéro d'entreprise (10 chiffres, clé de contrôle juste). »",
+    "resultat": "Réussit",
+    "preuve": {
+      "reponse": {
+        "success": false,
+        "code": "C2",
+        "message": "Numéro de TVA du client absent ou invalide : il faut « BE » suivi du numéro d'entreprise (10 chiffres, clé de contrôle juste)."
+      }
+    },
+    "le": "2026-12-10T11:02:22.265Z"
+  },
+  {
+    "id": "E03",
+    "critere": "Hypothèse 6.2 c",
+    "controle": "C3",
+    "facture": "FACT-2026-0005 (Hors Annuaire SPRL)",
+    "attendu": "Pas de transmission ; canal PDF transitoire ; alerte Admin",
+    "obtenu": "422 — « Ce client ne peut pas encore recevoir de factures PEPPOL. » (alerte, canal pdf)",
+    "resultat": "Réussit",
+    "preuve": {
+      "reponse": {
+        "success": false,
+        "code": "C3",
+        "message": "Ce client ne peut pas encore recevoir de factures PEPPOL.",
+        "canal": "pdf",
+        "alerte": true
+      },
+      "appel_annuaire": "GET /annuaire/0208:0765432146 → 404"
+    },
+    "le": "2026-12-10T11:02:22.282Z"
+  },
+  {
+    "id": "E04",
+    "critere": "Tableau 6.7",
+    "controle": "C4",
+    "facture": "FACT-2026-0006 (TTC 1,00 €) et FACT-2026-0007 (vide)",
+    "attendu": "Refus « Facture vide ou montants incohérents »",
+    "obtenu": "422 [HT + TVA ≠ TTC] / 422 [aucune ligne]",
+    "resultat": "Réussit",
+    "preuve": {
+      "f6": {
+        "success": false,
+        "code": "C4",
+        "message": "Facture vide ou montants incohérents.",
+        "details": [
+          "HT + TVA ≠ TTC"
+        ]
+      },
+      "f7": {
+        "success": false,
+        "code": "C4",
+        "message": "Facture vide ou montants incohérents.",
+        "details": [
+          "aucune ligne"
+        ]
+      }
+    },
+    "le": "2026-12-10T11:02:22.284Z"
+  },
+  {
+    "id": "E05",
+    "critere": "CA-15",
+    "controle": "C6",
+    "facture": "FACT-2026-0001",
+    "attendu": "403 sur POST …/send et GET …/xml",
+    "obtenu": "send 403, xml 403, corps {\"success\":false,\"code\":\"C6\",\"message\":\"Accès refusé.\"}",
+    "resultat": "Réussit",
+    "preuve": {
+      "send": {
+        "success": false,
+        "code": "C6",
+        "message": "Accès refusé."
+      },
+      "xml": {
+        "success": false,
+        "code": "C6",
+        "message": "Accès refusé."
+      }
+    },
+    "le": "2026-12-10T11:02:22.285Z"
+  },
+  {
+    "id": "E06",
+    "critere": "CA-16",
+    "controle": "C6",
+    "facture": "—",
+    "attendu": "Lecture autorisée ; envoi selon la partie 5",
+    "obtenu": "liste 200 ; envoi 403 (matrice : comptable « L » pour peppol)",
+    "resultat": "Réussit",
+    "remarque": "Droits lus dans permissions/matrice.js (peppol : super-admin et admin « CL », comptable « L »). Changer une ligne de la matrice suffit si la partie 5 évolue.",
+    "preuve": {
+      "liste": {
+        "success": true,
+        "data": []
+      },
+      "envoi": {
+        "success": false,
+        "code": "C6",
+        "message": "Accès refusé."
+      }
+    },
+    "le": "2026-12-10T11:02:22.286Z"
+  },
+  {
+    "id": "E07",
+    "critere": "CA-09",
+    "controle": "C0",
+    "facture": "FACT-2026-0001",
+    "attendu": "XML avec les nouvelles valeurs, sans modification du code",
+    "obtenu": "IBAN invalide refusé (422) ; Comptable et Admin refusés (403, matrice « entreprise » : modification réservée au super-admin) ; BCE 0312345641 et IBAN BE71096123456769 présents dans le XML ; modification notée dans journal_audit (auteur, ancienne et nouvelle valeur)",
+    "resultat": "Réussit",
+    "preuve": {
+      "refus_iban": {
+        "success": false,
+        "code": "C0",
+        "message": "Paramètres du vendeur invalides.",
+        "details": [
+          "iban : clé de contrôle invalide"
+        ]
+      },
+      "xml": "tests/peppol/resultats/xml/E07_FACT-2026-0001_vendeur_modifie.xml"
+    },
+    "le": "2026-12-10T11:02:22.291Z"
+  },
+  {
+    "id": "E08",
+    "critere": "CA-10, CA-23 (écran/XML)",
+    "controle": "—",
+    "facture": "FACT-2026-0002 (6 % + 21 %)",
+    "attendu": "2 InvoiceLine, 2 TaxSubtotal (6,00 / 42,00), TVA 48,00, TTC 348,00",
+    "obtenu": "Identique au centime dans la lecture « écran » et dans le XML",
+    "resultat": "Réussit",
+    "remarque": "Le PDF n’a pas pu être comparé ici : son générateur n’est pas dans ce livrable (à rejouer dans l’application).",
+    "preuve": {
+      "xml": "tests/peppol/resultats/xml/E08_FACT-2026-0002_deux_taux.xml",
+      "ventilation": {
+        "parTaux": [
+          {
+            "taux": "6",
+            "base": 10000,
+            "tva": 600
+          },
+          {
+            "taux": "21",
+            "base": 20000,
+            "tva": 4200
+          }
+        ],
+        "totalHt": 30000,
+        "totalTva": 4800
+      }
+    },
+    "le": "2026-12-10T11:02:22.293Z"
+  },
+  {
+    "id": "E09",
+    "critere": "CA-08",
+    "controle": "—",
+    "facture": "FACT-2026-0001",
+    "attendu": "Aucune erreur bloquante",
+    "obtenu": "0 erreur sur 27 règles contrôlées (BR-02 à BR-CO-25, PEPPOL-EN16931-R001/R003/R004/R010/R020)",
+    "resultat": "Réussit (sous réserve)",
+    "remarque": "À confirmer sur le validateur officiel de la plateforme de l’enseignant : la simulation ne couvre qu’une partie des règles Schematron.",
+    "preuve": {
+      "xml": "tests/peppol/resultats/xml/E09_FACT-2026-0001.xml"
+    },
+    "le": "2026-12-10T11:02:22.295Z"
+  },
+  {
+    "id": "E10",
+    "critere": "CA-11",
+    "controle": "C0–C6",
+    "facture": "FACT-2026-0001 (SolarPro)",
+    "attendu": "Transmission avec le statut et la référence renvoyés par la plateforme",
+    "obtenu": "200 — « Transmise le 10/12/2026 12:02:22 (référence TST-AC3DC444). »",
+    "resultat": "Réussit",
+    "preuve": {
+      "transmission": {
+        "id_transmission": 1,
+        "id_facture": 1,
+        "id_message": "6b3b0956-ae21-488a-8480-9fb3d3ca0f92",
+        "statut": "accepte",
+        "destinataire": "0208:0876543270",
+        "reference_plateforme": "TST-AC3DC444",
+        "motif": null,
+        "nb_tentatives": 1,
+        "xml_sha256": "bc79a7f3b858c49c02d4d3ec9f4a1432be1761a7faabbab83476934eabecd22f",
+        "demande_par": 1,
+        "cree_le": "2026-12-10T11:02:22.297Z",
+        "envoye_le": "2026-12-10T11:02:22.303Z",
+        "maj_le": "2026-12-10T11:02:22.304Z"
+      },
+      "historique": "en_attente → envoye → accepte"
+    },
+    "le": "2026-12-10T11:02:22.330Z"
+  },
+  {
+    "id": "E11",
+    "critere": "CA-13",
+    "controle": "C5",
+    "facture": "FACT-2026-0001",
+    "attendu": "409, rien n’est envoyé, date du premier envoi affichée",
+    "obtenu": "409 — « Facture déjà transmise le 10/12/2026 12:02:22 (référence TST-AC3DC444). »",
+    "resultat": "Réussit",
+    "preuve": {
+      "reponse": {
+        "success": false,
+        "code": "C5",
+        "message": "Facture déjà transmise le 10/12/2026 12:02:22 (référence TST-AC3DC444).",
+        "transmission": {
+          "id": 1,
+          "statut": "accepte",
+          "reference": "TST-AC3DC444",
+          "le": "2026-12-10T11:02:22.303Z"
+        }
+      },
+      "nouveaux_appels": 0,
+      "lignes_transmission": 1
+    },
+    "le": "2026-12-10T11:02:22.332Z"
+  },
+  {
+    "id": "E12",
+    "critere": "CA-12",
+    "controle": "—",
+    "facture": "FACT-2026-0009",
+    "attendu": "Transmission « erreur », message clair < 30 s, autres écrans utilisables ; renvoi possible",
+    "obtenu": "panne à l’envoi → 502 en 3 ms, transmission « erreur » (« La plateforme PEPPOL est indisponible. Rien n’est perdu : vous pourrez renvoyer la facture plus tard. ») ; plateforme arrêtée → 503 en 2 ms au contrôle C3 (« Annuaire PEPPOL injoignable : réessayez plus tard. Rien n'a été envoyé. »), aucune transmission créée ; liste 200 ; renvoi → 200, 1 seule ligne, nb_tentatives = 2",
+    "resultat": "Réussit en partie",
+    "remarque": "Écart avec la formulation de CA-12 : quand la plateforme est entièrement arrêtée, la panne est détectée dès la consultation de l’annuaire (C3) ; aucune transmission n’est créée, donc il n’y a pas de ligne « erreur ». Le message est clair et rien n’est perdu. Proposition : reformuler CA-12 ou accepter ce comportement.",
+    "preuve": {
+      "historique": [
+        "1:en_attente",
+        "1:erreur (Plateforme en erreur (HTTP 500))",
+        "2:en_attente",
+        "2:envoye",
+        "2:accepte"
+      ],
+      "reponse_arret": {
+        "success": false,
+        "code": "C3",
+        "message": "Annuaire PEPPOL injoignable : réessayez plus tard. Rien n'a été envoyé."
+      }
+    },
+    "le": "2026-12-10T11:02:22.343Z"
+  },
+  {
+    "id": "E13",
+    "critere": "6.1 c « Délai dépassé »",
+    "controle": "—",
+    "facture": "FACT-2026-0011",
+    "attendu": "Erreur « réponse non reçue » ; avant renvoi, recherche par référence ; pas de doublon",
+    "obtenu": "504 « La plateforme n'a pas répondu à temps. La facture a peut-être été reçue : vérifiez avant de la renvoyer. » ; renvoi → 200 « La plateforme avait bien reçu la facture : rien n’a été renvoyé. » ; 0 nouvel envoi",
+    "resultat": "Réussit",
+    "remarque": "Délai réduit à 0,8 s pour l’essai (30 s en production, PEPPOL_TIMEOUT_MS). Repose sur une recherche par identifiant de message : à vérifier sur la vraie plateforme (Q6).",
+    "preuve": {
+      "transmission": {
+        "statut": "accepte",
+        "reference": "TST-9DBEC5A2"
+      }
+    },
+    "le": "2026-12-10T11:02:24.371Z"
+  },
+  {
+    "id": "E14",
+    "critere": "CA-14",
+    "controle": "—",
+    "facture": "FACT-2026-0008 (désignation vide)",
+    "attendu": "Une seule facture parvient au client et nb_tentatives = 2",
+    "obtenu": "1er envoi 422 rejete (« BR-25 Ligne 1 : nom de l'article obligatoire ») ; renvoi 200 accepte ; 1 ligne ; nb_tentatives = 2",
+    "resultat": "Réussit",
+    "preuve": {
+      "historique": [
+        "1:en_attente",
+        "1:envoye",
+        "1:rejete",
+        "2:en_attente",
+        "2:envoye",
+        "2:accepte"
+      ]
+    },
+    "le": "2026-12-10T11:02:24.391Z"
+  },
+  {
+    "id": "E15",
+    "critere": "CA-20",
+    "controle": "C5 + index ux_transmission_active",
+    "facture": "FACT-2026-0010",
+    "attendu": "Une seule transmission, un seul appel, les autres demandes reçoivent 409",
+    "obtenu": "codes 200, 409, 409, 409, 409 ; 1 ligne ; 1 appel POST",
+    "resultat": "Réussit",
+    "preuve": {
+      "messages_409": [
+        "Facture déjà transmise le 10/12/2026 12:02:24 (référence TST-9702133F).",
+        "Facture déjà transmise le 10/12/2026 12:02:24 (référence TST-9702133F).",
+        "Facture déjà transmise le 10/12/2026 12:02:24 (référence TST-9702133F).",
+        "Facture déjà transmise le 10/12/2026 12:02:24 (référence TST-9702133F)."
+      ]
+    },
+    "le": "2026-12-10T11:02:24.414Z"
+  },
+  {
+    "id": "E16",
+    "critere": "EF-PEP-002 (statut)",
+    "controle": "—",
+    "facture": "FACT-2026-0012",
+    "attendu": "Envoi « envoye » puis « accepte » après consultation",
+    "obtenu": "202 envoye → actualisation 200 accepte",
+    "resultat": "Réussit",
+    "preuve": {
+      "reference": "TST-D7942288"
+    },
+    "le": "2026-12-10T11:02:24.424Z"
+  },
+  {
+    "id": "E18",
+    "critere": "TC-12 (écart connu)",
+    "controle": "C4",
+    "facture": "FACT-2026-0013 (convertie du devis DEV-2026-0101, sans ligne_facture)",
+    "attendu": "XML construit sur des lignes réelles ; envoi possible ; écart signalé",
+    "obtenu": "XML : 1 InvoiceLine de 2 500,00 € ; envoi 200 ; avertissement « Cette facture n’a pas encore de lignes de facture : les lignes du devis d’origine ont été reprises (TC-12 à corriger à la conversion). »",
+    "resultat": "Réussit",
+    "remarque": "Solution transitoire : la conversion devis → facture (devis.controller.js) doit copier les lignes dans ligne_facture (TC-12).",
+    "preuve": {
+      "xml": "tests/peppol/resultats/xml/E18_FACT-2026-0013_lignes_du_devis.xml"
+    },
+    "le": "2026-12-10T11:02:24.430Z"
+  },
+  {
+    "id": "E17",
+    "critere": "Livrable « table des transmissions »",
+    "controle": "—",
+    "facture": "toutes",
+    "attendu": "Une ligne par facture transmise, sans doublon",
+    "obtenu": "7 transmissions, toutes « accepte », aucun doublon",
+    "resultat": "Réussit",
+    "preuve": {
+      "table": [
+        {
+          "numero_facture": "FACT-2026-0013",
+          "statut": "accepte",
+          "reference_plateforme": "TST-F503766F",
+          "nb_tentatives": 1
+        },
+        {
+          "numero_facture": "FACT-2026-0012",
+          "statut": "accepte",
+          "reference_plateforme": "TST-D7942288",
+          "nb_tentatives": 1
+        },
+        {
+          "numero_facture": "FACT-2026-0010",
+          "statut": "accepte",
+          "reference_plateforme": "TST-9702133F",
+          "nb_tentatives": 1
+        },
+        {
+          "numero_facture": "FACT-2026-0008",
+          "statut": "accepte",
+          "reference_plateforme": "TST-FC90F16E",
+          "nb_tentatives": 2
+        },
+        {
+          "numero_facture": "FACT-2026-0011",
+          "statut": "accepte",
+          "reference_plateforme": "TST-9DBEC5A2",
+          "nb_tentatives": 1
+        },
+        {
+          "numero_facture": "FACT-2026-0009",
+          "statut": "accepte",
+          "reference_plateforme": "TST-A51AA84F",
+          "nb_tentatives": 2
+        },
+        {
+          "numero_facture": "FACT-2026-0001",
+          "statut": "accepte",
+          "reference_plateforme": "TST-AC3DC444",
+          "nb_tentatives": 1
+        }
+      ]
+    },
+    "le": "2026-12-10T11:02:24.430Z"
+  }
+]
