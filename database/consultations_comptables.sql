@@ -1,0 +1,149 @@
+-- B.4.1 : Consultation des journaux comptables
+
+CREATE OR REPLACE VIEW v_journaux AS
+SELECT
+    j.code AS journal,
+    e.id_ecriture,
+    e.numero AS numero_ecriture,
+    e.date_ecriture,
+    e.libelle,
+    p.id_exercice,
+    l.id_ligne_ecriture,
+    c.numero AS numero_compte,
+    c.libelle AS nom_compte,
+    l.debit,
+    l.credit
+FROM ecriture e
+JOIN journal j ON e.id_journal = j.id_journal
+JOIN ligne_ecriture l ON e.id_ecriture = l.id_ecriture
+JOIN compte_comptable c ON l.id_compte = c.id_compte
+JOIN periode p ON e.id_periode = p.id_periode
+WHERE e.statut = 'valide';
+
+-- B.4.1 : Consultation du grand livre
+
+CREATE OR REPLACE VIEW v_grand_livre AS
+SELECT
+    id_exercice,
+    numero_compte,
+    nom_compte,
+    date_ecriture,
+    numero_ecriture,
+    libelle,
+    debit,
+    credit,
+    SUM(debit - credit) OVER (
+        PARTITION BY id_exercice, numero_compte
+        ORDER BY date_ecriture, id_ecriture,
+                 id_ligne_ecriture
+        ROWS UNBOUNDED PRECEDING
+    ) AS solde_cumule
+FROM v_journaux;
+
+-- B.4.1 : Consultation de la balance
+
+CREATE OR REPLACE VIEW v_balance AS
+SELECT
+    id_exercice,
+    numero_compte,
+    nom_compte,
+    SUM(debit) AS total_debit,
+    SUM(credit) AS total_credit,
+    SUM(debit - credit) AS solde,
+    GREATEST(SUM(debit - credit), 0)
+        AS solde_debiteur,
+    GREATEST(SUM(credit - debit), 0)
+        AS solde_crediteur
+FROM v_journaux
+GROUP BY id_exercice, numero_compte, nom_compte;
+
+-- B.4.2 : Preparation des donnees du bilan
+
+CREATE OR REPLACE VIEW v_bilan AS
+SELECT
+    b.id_exercice,
+    b.numero_compte,
+    b.nom_compte,
+    c.classe,
+    c.type,
+    b.solde,
+    b.solde_debiteur,
+    b.solde_crediteur
+FROM v_balance b
+JOIN compte_comptable c
+    ON b.numero_compte = c.numero
+WHERE c.classe::text IN ('1', '2', '3', '4', '5');
+
+-- B.4.2 : Compte de resultats
+
+CREATE OR REPLACE VIEW v_compte_resultats AS
+SELECT
+    x.id_exercice,
+
+    COALESCE(SUM(
+        CASE
+            WHEN c.classe::text = '7'
+            THEN b.total_credit - b.total_debit
+            ELSE 0
+        END
+    ), 0) AS total_produits,
+
+    COALESCE(SUM(
+        CASE
+            WHEN c.classe::text = '6'
+            THEN b.total_debit - b.total_credit
+            ELSE 0
+        END
+    ), 0) AS total_charges,
+
+    COALESCE(SUM(
+        CASE
+            WHEN c.classe::text IN ('6', '7')
+            THEN b.total_credit - b.total_debit
+            ELSE 0
+        END
+    ), 0) AS resultat
+
+FROM exercice x
+LEFT JOIN v_balance b
+    ON x.id_exercice = b.id_exercice
+LEFT JOIN compte_comptable c
+    ON b.numero_compte = c.numero
+GROUP BY x.id_exercice;
+
+-- B.4.2 : Synthese et equilibre du bilan
+
+CREATE OR REPLACE VIEW v_bilan_synthese AS
+SELECT
+    r.id_exercice,
+
+    COALESCE(SUM(
+        CASE
+            WHEN b.type::text = 'actif'
+            THEN b.solde
+            ELSE 0
+        END
+    ), 0) AS total_actif,
+
+    COALESCE(SUM(
+        CASE
+            WHEN b.type::text = 'passif'
+            THEN -b.solde
+            ELSE 0
+        END
+    ), 0) AS total_dettes,
+
+    r.resultat AS resultat_exercice,
+
+    COALESCE(SUM(
+        CASE
+            WHEN b.type::text = 'passif'
+            THEN -b.solde
+            ELSE 0
+        END
+    ), 0) + r.resultat AS total_passif
+
+FROM v_compte_resultats r
+LEFT JOIN v_bilan b
+    ON r.id_exercice = b.id_exercice
+GROUP BY r.id_exercice, r.resultat;
