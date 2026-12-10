@@ -17,6 +17,7 @@ const notificationRoutes = require('./routes/notification.routes');
 const utilisateurRoutes = require('./routes/utilisateur.routes');
 const peppolRoutes = require('./routes/peppol.routes');
 const tvaRoutes = require('./routes/tva.routes');
+const permissionsRoutes = require('./permissions/routes'); // Étape 3 — partie B.1
 
 
 const app = express();
@@ -56,6 +57,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/utilisateurs', utilisateurRoutes);
 app.use('/api/peppol', peppolRoutes);
 app.use('/api/tva', tvaRoutes);
+app.use('/api/permissions', permissionsRoutes);
 
 
 // ============================================
@@ -102,6 +104,6 @@ const startServer = async () => {
   }
 };
 
-startServer();
+if (require.main === module) startServer();
 
 module.exports = app;

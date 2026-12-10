@@ -1,14 +1,17 @@
-const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const { Op } = require('sequelize');
 const { Utilisateur, Client } = require('../models');
+const { creerJeton } = require('../permissions/jeton');
+const { droitsDuRole } = require('../permissions/matrice');
 
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || 'secret123', { expiresIn: '30d' });
-};
+// Jeton : durée réglée par JWT_EXPIRES_IN dans .env (8 h par défaut, au lieu de 30 jours)
+const generateToken = (id) => creerJeton(id);
 
 exports.register = async (req, res) => {
   try {
-    const { nom, prenom, email, mot_de_passe, telephone, role, adresse, ville, code_postal, numero_tva, type_client } = req.body;
+    // « role » est volontairement ignoré : l'inscription publique crée TOUJOURS un client (B.1.1).
+    // Les comptes internes (admin, comptable, super-admin) sont créés par le super-admin.
+    const { nom, prenom, email, mot_de_passe, telephone, adresse, ville, code_postal, numero_tva, type_client } = req.body;
 
     const existingUser = await Utilisateur.findOne({ where: { email } });
     if (existingUser) {
@@ -21,11 +24,11 @@ exports.register = async (req, res) => {
       email,
       mot_de_passe: mot_de_passe,
       telephone,
-      role: role || 'client'
+      role: 'client'
     });
 
     let client = null;
-    if (role === 'client' || !role) {
+    {
       client = await Client.create({
         nom,
         prenom,
@@ -51,7 +54,8 @@ exports.register = async (req, res) => {
         nom: utilisateur.nom,
         prenom: utilisateur.prenom,
         email: utilisateur.email,
-        role: utilisateur.role
+        role: utilisateur.role,
+        droits: droitsDuRole(utilisateur.role)
       }
     });
   } catch (error) {
@@ -64,25 +68,22 @@ exports.login = async (req, res) => {
   try {
     const { email, mot_de_passe } = req.body;
     
-    console.log('=== DEBUG LOGIN ===');
-    console.log('Email reçu:', email);
-    console.log('Mot de passe reçu:', mot_de_passe);
 
     const utilisateur = await Utilisateur.findOne({ where: { email } });
     if (!utilisateur) {
       return res.status(401).json({ success: false, message: 'Email ou mot de passe incorrect' });
     }
     
-    console.log('Mot de passe en DB:', utilisateur.mot_de_passe);
 
     const isMatch = await bcrypt.compare(mot_de_passe, utilisateur.mot_de_passe);
-    console.log('Résultat comparaison:', isMatch);
-    
     if (!isMatch) {
       return res.status(401).json({ success: false, message: 'Email ou mot de passe incorrect' });
     }
+    if (utilisateur.actif === false) {
+      return res.status(401).json({ success: false, message: 'Compte désactivé' });
+    }
 
-    const client = await Client.findOne({ where: { email } });
+    const client = await Client.findOne({ where: { [Op.or]: [{ id_utilisateur: utilisateur.id_utilisateur }, { email }] } });
 
     const token = generateToken(utilisateur.id_utilisateur);
 
@@ -95,7 +96,8 @@ exports.login = async (req, res) => {
         nom: utilisateur.nom,
         prenom: utilisateur.prenom,
         email: utilisateur.email,
-        role: utilisateur.role
+        role: utilisateur.role,
+        droits: droitsDuRole(utilisateur.role)
       }
     });
   } catch (error) {

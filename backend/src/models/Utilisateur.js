@@ -28,9 +28,12 @@ const Utilisateur = sequelize.define('Utilisateur', {
     type: DataTypes.STRING(255),
     allowNull: false
   },
+  // Quatre rôles (étape 3, B.1) — mêmes valeurs que la contrainte CHECK de la base
   role: {
-    type: DataTypes.ENUM('admin', 'client'),
-    defaultValue: 'client'
+    type: DataTypes.STRING(20),
+    allowNull: false,
+    defaultValue: 'client',
+    validate: { isIn: [['super_admin', 'admin', 'comptable', 'client']] }
   },
   telephone: {
     type: DataTypes.STRING(20),

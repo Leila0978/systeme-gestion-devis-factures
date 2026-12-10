@@ -15,7 +15,7 @@ function Collaborateurs() {
   const fetchCollaborateurs = async () => {
     try {
       const res = await axios.get('/api/utilisateurs', config);
-      const admins = (res.data.data || []).filter(u => u.role === 'admin');
+      const admins = (res.data.data || []).filter(u => u.role !== 'client');
       setCollaborateurs(admins);
     } catch (error) {
       console.error('Erreur:', error);

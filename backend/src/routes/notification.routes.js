@@ -1,8 +1,9 @@
 const express = require('express');
 const router = express.Router();
-const { protect } = require('../middleware/auth.middleware');
+const { connecte } = require('../permissions/autoriser');
 
-router.get('/', protect, async (req, res) => {
+// Notifications : chaque utilisateur connecté voit les siennes.
+router.get('/', connecte, async (req, res) => {
   res.json({ success: true, data: [], message: 'Notifications endpoint' });
 });
 

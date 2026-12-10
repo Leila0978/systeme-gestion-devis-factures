@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
-const { protect, authorize } = require('../middleware/auth.middleware');
+const { autoriser } = require('../permissions/autoriser');
 const { PrestationService } = require('../models');
 
-router.get('/', protect, async (req, res) => {
+router.get('/', autoriser('produits', 'L'), async (req, res) => {
   try {
     const prestations = await PrestationService.findAll();
     res.json({ success: true, data: prestations });
@@ -12,7 +12,7 @@ router.get('/', protect, async (req, res) => {
   }
 });
 
-router.post('/', protect, authorize('admin'), async (req, res) => {
+router.post('/', autoriser('produits', 'C'), async (req, res) => {
   try {
     const prestation = await PrestationService.create(req.body);
     res.status(201).json({ success: true, data: prestation });

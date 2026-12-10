@@ -1,10 +1,14 @@
 const { Devis, Client, LigneDevis, Facture } = require('../models');
 const transporter = require('../config/email');
 const PDFDocument = require('pdfkit');
+const { filtreClient, ficheClientDe, refusAutreClient } = require('../permissions/proprietaire');
 
 exports.getAllDevis = async (req, res) => {
   try {
+    // Client : seulement SES devis (filtre dans la requête à la base)
+    const idClient = await filtreClient(req.user, 'devis');
     const devis = await Devis.findAll({
+      where: idClient === null ? {} : { id_client: idClient },
       include: [{ model: Client }, { model: LigneDevis }],
       order: [['date_creation', 'DESC']]
     });
@@ -20,6 +24,8 @@ exports.getDevisById = async (req, res) => {
       include: [{ model: Client }, { model: LigneDevis }]
     });
     if (!devis) return res.status(404).json({ success: false, message: 'Devis non trouve' });
+    const idClient = await filtreClient(req.user, 'devis');
+    if (idClient !== null && devis.id_client !== idClient) return refusAutreClient(res);
     res.json({ success: true, data: devis });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -29,7 +35,10 @@ exports.getDevisById = async (req, res) => {
 exports.createDevis = async (req, res) => {
   try {
     const { lignes, montant_ht, montant_tva, montant_ttc, notes, taux_tva } = req.body;
-    let client = await Client.findOne({ where: { email: req.user.email } });
+    let client = await ficheClientDe(req.user);
+    if (!client && req.user.role !== 'client' && req.body.id_client) {
+      client = await Client.findByPk(req.body.id_client);
+    }
     if (!client) {
       client = await Client.create({
         nom: req.user.nom || 'Client',

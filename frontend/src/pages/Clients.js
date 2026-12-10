@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { peut } from '../permissions/droits';
 
 function Clients() {
   const [clients, setClients] = useState([]);
@@ -140,7 +141,7 @@ function Clients() {
                     </div>
                   </div>
                   <div style={styles.cardBody}>
-                    <p>📧 {client.email}</p>
+                    {client.email && <p>📧 {client.email}</p>}
                     {client.telephone && <p>📞 {client.telephone}</p>}
                     {client.adresse && <p>📍 {client.adresse}</p>}
                     {(client.code_postal || client.ville) && (
@@ -149,8 +150,8 @@ function Clients() {
                     {client.numero_tva && <p>🏢 TVA: {client.numero_tva}</p>}
                   </div>
                   <div style={styles.cardFooter}>
-                    <button style={styles.btnEdit} onClick={() => handleEdit(client)}>✏️ Modifier</button>
-                    <button style={styles.btnDelete} onClick={() => handleDelete(client.id_client)}>🗑️ Supprimer</button>
+                    {peut('clients', 'M') && <button style={styles.btnEdit} onClick={() => handleEdit(client)}>✏️ Modifier</button>}
+                    {peut('clients', 'M') && <button style={styles.btnDelete} onClick={() => handleDelete(client.id_client)}>🗑️ Supprimer</button>}
                   </div>
                 </>
               )}

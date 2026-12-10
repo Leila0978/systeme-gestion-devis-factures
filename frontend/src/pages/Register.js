@@ -3,7 +3,8 @@ import axios from 'axios';
 import '../styles/Login.css';
 
 const Register = () => {
-  const [role, setRole] = useState('');
+  // Étape 3 (B.1) : l'inscription publique crée toujours un compte client.
+  const [role, setRole] = useState('client');
   const [isEntreprise, setIsEntreprise] = useState(false);
   const [showAdminCode, setShowAdminCode] = useState(false);
   const [adminCode, setAdminCode] = useState('');
@@ -49,7 +50,7 @@ const Register = () => {
     }
 
     try {
-      const response = await axios.post('/api/auth/register', { ...formData, role });
+      const response = await axios.post('/api/auth/register', formData);
       localStorage.setItem('token', response.data.token);
       localStorage.setItem('user', JSON.stringify(response.data.data));
       window.location.href = '/dashboard';
@@ -189,8 +190,9 @@ const Register = () => {
           </span>
         </div>
 
-        <button onClick={() => setRole('')} style={{ marginBottom: '20px', padding: '8px 15px', background: '#f5f5f5', border: '1px solid #ddd', borderRadius: '6px', cursor: 'pointer' }}>
-          ← Changer de type
+        {/* Étape 3 (B.1) : plus de choix « Admin » à l'inscription — les comptes internes sont créés par le super-admin. */}
+        <button onClick={() => { window.location.href = '/login'; }} style={{ marginBottom: '20px', padding: '8px 15px', background: '#f5f5f5', border: '1px solid #ddd', borderRadius: '6px', cursor: 'pointer' }}>
+          ← Retour à la connexion
         </button>
         
         {error && <div className="error-message">{error}</div>}

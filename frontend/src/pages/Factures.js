@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { peut } from '../permissions/droits';
 
 const API_URL = '/api';
 
@@ -10,7 +11,9 @@ const Factures = () => {
   const user = JSON.parse(localStorage.getItem('user') || '{}');
   const token = localStorage.getItem('token');
   const config = { headers: { Authorization: `Bearer ${token}` } };
-  const isAdmin = user.role === 'admin';
+  // Étape 3 (B.1) : vue « interne » (super-admin, admin, comptable) ; PEPPOL selon la matrice.
+  const isAdmin = user.role !== 'client';
+  const peutEnvoyerPeppol = peut('peppol', 'C');
 
   useEffect(() => {
     fetchFactures();
@@ -26,7 +29,7 @@ const Factures = () => {
       setFactures(data);
       
       // Vérifier le statut PEPPOL pour chaque facture
-      data.forEach(f => checkPeppolStatus(f.id_facture));
+      if (peut('peppol', 'L')) data.forEach(f => checkPeppolStatus(f.id_facture));
     } catch (err) {
       console.error('Erreur:', err);
     }
@@ -229,7 +232,7 @@ const Factures = () => {
                             >
                               📄 XML
                             </button>
-                            <button 
+                            {peutEnvoyerPeppol && <button 
                               onClick={() => sendPeppol(f.id_facture)}
                               disabled={peppolLoading[f.id_facture]}
                               style={{ 
@@ -245,7 +248,7 @@ const Factures = () => {
                               title={peppolStatus[f.id_facture] ? 'Déjà envoyé via PEPPOL' : 'Envoyer via le réseau PEPPOL'}
                             >
                               {peppolLoading[f.id_facture] ? '⏳...' : peppolStatus[f.id_facture] ? '✅ Envoyé' : '📤 Envoyer'}
-                            </button>
+                            </button>}
                           </div>
                         </td>
                       )}

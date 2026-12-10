@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const { Utilisateur } = require('../models');
-const { protect, isAdmin } = require('../middleware/auth.middleware');
+const { autoriser } = require('../permissions/autoriser');
 
-// GET tous les utilisateurs (admin seulement)
-router.get('/', protect, async (req, res) => {
+// Liste des comptes : super-admin et admin (lecture). Création et changement de rôle : /api/permissions/comptes
+router.get('/', autoriser('utilisateurs', 'L'), async (req, res) => {
   try {
     const utilisateurs = await Utilisateur.findAll({
       attributes: ['id_utilisateur', 'nom', 'prenom', 'email', 'telephone', 'role', 'actif', 'date_creation']

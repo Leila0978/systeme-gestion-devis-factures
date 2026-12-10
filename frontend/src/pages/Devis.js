@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { peut } from '../permissions/droits';
 
 const API_URL = '/api';
 
@@ -18,7 +19,9 @@ const Devis = () => {
   const user = JSON.parse(localStorage.getItem('user') || '{}');
   const token = localStorage.getItem('token');
   const config = { headers: { Authorization: `Bearer ${token}` } };
-  const isAdmin = user.role === 'admin';
+  // Étape 3 (B.1) : vue « interne » pour super-admin, admin et comptable ; actions selon la matrice.
+  const isAdmin = user.role !== 'client';
+  const peutModifier = peut('devis', 'M');
 
   const produits = [
     { id: 1, nom: 'Panneau Solaire Monocristallin 305W', prix: 224.95 },
@@ -384,8 +387,8 @@ const Devis = () => {
                   </tfoot>
                 </table>
 
-                {/* Actions admin */}
-                {isAdmin && (
+                {/* Actions admin (droit « modifier » sur les devis) */}
+                {peutModifier && (
                   <div style={{ display: 'flex', gap: '10px', marginTop: '20px', flexWrap: 'wrap' }}>
                     <button 
                       onClick={(e) => { e.stopPropagation(); setShowRemiseModal(d.id_devis); setRemiseData({ pourcentage: parseFloat(d.remise) || 0, raison: d.raison_remise || '' }); }} 

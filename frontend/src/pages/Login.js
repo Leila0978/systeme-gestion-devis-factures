@@ -5,6 +5,12 @@ import '../styles/Login.css';
 const Login = () => {
   const [formData, setFormData] = useState({ email: '', mot_de_passe: '' });
   const [error, setError] = useState('');
+  // Message laissé par la session (ex. « Votre session a expiré : reconnectez-vous. »)
+  const [info] = useState(() => {
+    const m = sessionStorage.getItem('messageConnexion');
+    sessionStorage.removeItem('messageConnexion');
+    return m || '';
+  });
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
@@ -39,6 +45,7 @@ const Login = () => {
         
         <h2>Connexion</h2>
         
+        {info && <div className="error-message" style={{ background: '#fff8e1', color: '#8d6e00' }}>{info}</div>}
         {error && <div className="error-message">{error}</div>}
         
         <form onSubmit={handleSubmit}>
