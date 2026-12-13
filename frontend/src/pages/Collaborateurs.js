@@ -27,8 +27,8 @@ function Collaborateurs() {
   if (loading) return <div style={styles.loading}>Chargement...</div>;
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f7fb' }}>
-      <div style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', padding: '20px', color: 'white' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--fond)' }}>
+      <div style={{ background: 'var(--grad-entete)', padding: '20px', color: 'white' }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
             <div style={{ fontSize: '40px' }}>☀️</div>
@@ -79,16 +79,16 @@ function Collaborateurs() {
 
 const styles = {
   container: { padding: '20px', maxWidth: '1200px', margin: '0 auto' },
-  title: { color: '#667eea', marginBottom: '5px' },
+  title: { color: 'var(--bleu)', marginBottom: '5px' },
   subtitle: { color: '#666', marginBottom: '30px' },
   loading: { textAlign: 'center', padding: '50px', fontSize: '18px' },
   empty: { textAlign: 'center', padding: '50px', color: '#999', fontSize: '18px', background: 'white', borderRadius: '12px' },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' },
   card: { background: '#fff', borderRadius: '12px', padding: '20px', boxShadow: '0 2px 10px rgba(0,0,0,0.1)' },
   cardHeader: { display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '15px' },
-  avatar: { width: '60px', height: '60px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', fontWeight: 'bold' },
+  avatar: { width: '60px', height: '60px', borderRadius: '50%', background: 'var(--marine)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', fontWeight: 'bold' },
   collabName: { margin: 0, fontSize: '18px', color: '#333' },
-  badge: { fontSize: '12px', color: '#fff', background: '#667eea', padding: '4px 10px', borderRadius: '20px', display: 'inline-block', marginTop: '5px' },
+  badge: { fontSize: '12px', color: '#fff', background: 'var(--bleu)', padding: '4px 10px', borderRadius: '20px', display: 'inline-block', marginTop: '5px' },
   cardBody: { borderTop: '1px solid #eee', paddingTop: '15px' }
 };
 

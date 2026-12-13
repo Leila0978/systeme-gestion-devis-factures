@@ -1,4 +1,5 @@
 import React from 'react';
+import { euro } from '../utils/format';
 
 const Produits = () => {
   const produits = [
@@ -10,9 +11,9 @@ const Produits = () => {
   ];
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f7fb' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--fond)' }}>
       {/* Header */}
-      <div style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', padding: '20px', color: 'white' }}>
+      <div style={{ background: 'var(--grad-entete)', padding: '20px', color: 'white' }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
             <div style={{ fontSize: '40px' }}>☀️</div>
@@ -39,18 +40,18 @@ const Produits = () => {
               <div style={{ fontSize: '60px', marginBottom: '15px' }}>🔆</div>
               <h3 style={{ margin: '0 0 10px 0', fontSize: '16px', minHeight: '50px', color: '#333' }}>{p.nom}</h3>
               <p style={{ color: '#666', fontSize: '14px', minHeight: '40px' }}>{p.desc}</p>
-              <p style={{ fontSize: '28px', fontWeight: 'bold', color: '#667eea', margin: '15px 0' }}>{p.prix.toFixed(2)} €</p>
+              <p style={{ fontSize: '28px', fontWeight: 'bold', color: 'var(--bleu)', margin: '15px 0' }}>{euro(p.prix)}</p>
               <p style={{ color: '#999', fontSize: '12px' }}>HTVA</p>
             </div>
           ))}
         </div>
 
-        <div style={{ marginTop: '30px', padding: '25px', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', borderRadius: '12px', textAlign: 'center', color: 'white' }}>
+        <div style={{ marginTop: '30px', padding: '25px', background: 'var(--grad-entete)', borderRadius: '12px', textAlign: 'center', color: 'white' }}>
           <h2 style={{ margin: '0 0 10px 0' }}>💡 Intéressé par nos produits ?</h2>
           <p style={{ margin: '0 0 20px 0', opacity: 0.9 }}>
             Créez une demande de devis et notre équipe vous contactera rapidement !
           </p>
-          <a href="/devis" style={{ display: 'inline-block', padding: '12px 30px', background: 'white', color: '#667eea', borderRadius: '8px', textDecoration: 'none', fontWeight: 'bold' }}>
+          <a href="/devis" style={{ display: 'inline-block', padding: '12px 30px', background: 'white', color: 'var(--bleu)', borderRadius: '8px', textDecoration: 'none', fontWeight: 'bold' }}>
             ➕ Demander un devis
           </a>
         </div>

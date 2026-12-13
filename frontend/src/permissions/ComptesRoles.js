@@ -63,8 +63,8 @@ const ComptesRoles = () => {
   const date = (d) => (d ? new Date(d).toLocaleString('fr-BE') : '');
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f7fb' }}>
-      <div style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', padding: '20px', color: 'white' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--fond)' }}>
+      <div style={{ background: 'var(--grad-entete)', padding: '20px', color: 'white' }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h1 style={{ margin: 0, fontSize: '24px' }}>🔐 Comptes et rôles</h1>
           <button onClick={() => { window.location.href = '/dashboard'; }} style={S.retour}>← Retour au Dashboard</button>
@@ -163,10 +163,10 @@ const S = {
   titre: { margin: '0 0 15px 0', fontSize: '20px' },
   grille: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' },
   champ: { padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px' },
-  bouton: { padding: '10px', background: '#667eea', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' },
+  bouton: { padding: '10px', background: 'var(--bleu)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' },
   message: { padding: '12px 16px', borderRadius: '8px', marginBottom: '15px', fontWeight: 500 },
   table: { width: '100%', borderCollapse: 'collapse' },
-  entete: { background: '#f5f7fb' },
+  entete: { background: 'var(--fond)' },
   th: { padding: '10px', textAlign: 'left', fontSize: '13px', color: '#555' },
   td: { padding: '10px', fontSize: '14px' },
   badge: { padding: '3px 10px', background: '#ede7f6', borderRadius: '12px', fontSize: '13px' }

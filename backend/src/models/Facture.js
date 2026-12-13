@@ -48,6 +48,10 @@ const Facture = sequelize.define('Facture', {
     type: DataTypes.DECIMAL(10, 2),
     defaultValue: 0.00
   },
+  // Colonnes ajoutées par la partie 2 (b2_04) : lues par l'écran et le tableau de bord
+  type_document: { type: DataTypes.STRING(15), defaultValue: 'facture' },
+  statut_document: { type: DataTypes.STRING(10), defaultValue: 'brouillon' },
+  id_facture_corrigee: { type: DataTypes.INTEGER, allowNull: true },
   conditions_paiement: {
     type: DataTypes.TEXT,
     allowNull: true

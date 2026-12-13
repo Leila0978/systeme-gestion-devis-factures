@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import '../styles/Login.css';
+import LogoIcone from '../components/LogoIcone';
 
 const Login = () => {
   const [formData, setFormData] = useState({ email: '', mot_de_passe: '' });
@@ -37,13 +38,13 @@ const Login = () => {
   return (
     <div className="login-container">
       <div className="login-box">
-        <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-          <div style={{ fontSize: '50px', marginBottom: '10px' }}>☀️</div>
-          <h1 style={{ margin: '0 0 5px 0', color: '#667eea' }}>Anneessens & Co</h1>
-          <p style={{ margin: 0, color: '#666', fontSize: '14px' }}>Solutions Panneaux Solaires</p>
+        <div className="login-marque">
+          <LogoIcone taille={96} titre="Anneessens & Co" />
+          <div className="login-nom">ANNEESSENS</div>
+          <div className="login-sous">&amp; Co · Solutions solaires</div>
         </div>
-        
-        <h2>Connexion</h2>
+
+        <h2 className="login-titre">Connexion</h2>
         
         {info && <div className="error-message" style={{ background: '#fff8e1', color: '#8d6e00' }}>{info}</div>}
         {error && <div className="error-message">{error}</div>}

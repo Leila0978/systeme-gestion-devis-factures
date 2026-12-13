@@ -1,0 +1,189 @@
+/* =============================================================================
+   Charte Anneessens & Co — « le jour, le soleil, le panneau »
+   Couleurs reprises du logo. Toutes les pages utilisent ces variables :
+   pour changer une couleur, on la change ici et elle change partout.
+   ============================================================================= */
+:root {
+  --marine: #0E2A4A;          /* texte principal, en-têtes : confiance */
+  --marine-2: #163A63;
+  --bleu: #1A6AD6;            /* actions principales (cellule foncée du panneau) */
+  --bleu-hover: #1559B6;
+  --bleu-clair: #2E95E3;      /* cellule claire du panneau */
+  --bleu-pale: #EAF3FC;       /* fonds de sélection */
+  --ciel: #B9DAF0;            /* contour de l'arche */
+  --soleil: #FDC232;          /* accent : élément actif, mise en avant */
+  --orange: #FF8A00;          /* rayons : alertes douces */
+  --creme: #FBF4E3;           /* fond « jour » (connexion) */
+  --fond: #F6F7F4;            /* fond des pages : neutre, légèrement chaud */
+  --carte: #FFFFFF;
+  --bord: #E3E7EC;
+  --texte: #0E2A4A;
+  --texte-2: #5B6B7E;         /* texte secondaire (sous-titre du logo) */
+  --succes: #1E8E5A;
+  --succes-pale: #E6F4EC;
+  --attention: #B86A00;
+  --attention-pale: #FFF3E0;
+  --erreur: #C62828;
+  --erreur-pale: #FDECEA;
+
+  --grad-entete: linear-gradient(135deg, #0E2A4A 0%, #163A63 100%);
+  --ombre: 0 1px 2px rgba(14, 42, 74, 0.06), 0 4px 14px rgba(14, 42, 74, 0.06);
+  --rayon: 12px;
+  --police: 'Noto Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --police-titre: 'Barlow Condensed', 'Noto Sans', system-ui, sans-serif;
+  --largeur-menu: 248px;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--police) !important;
+  background-color: var(--fond) !important;
+  color: var(--texte);
+  line-height: 1.45;
+}
+button, input, select, textarea { font-family: inherit; font-size: 1rem; }
+h1, h2, h3 { color: inherit; letter-spacing: -0.01em; }
+a { color: var(--bleu); }
+
+/* Champs : 16 px minimum pour que l'iPhone ne zoome pas au clic */
+input, select, textarea { font-size: 16px; }
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {
+  outline: 3px solid rgba(26, 106, 214, 0.35);
+  outline-offset: 1px;
+}
+button:hover { transform: none !important; }
+
+/* Tableaux : défilement horizontal sur petit écran plutôt que colonnes écrasées */
+table { font-variant-numeric: tabular-nums; }
+@media (max-width: 899px) {
+  table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+}
+
+/* ============================== Coquille de l'application ============================== */
+.coquille { display: flex; min-height: 100vh; min-height: 100dvh; }
+.coquille-contenu { flex: 1; min-width: 0; background: var(--fond); }
+
+.menu-lateral {
+  position: sticky; top: 0; height: 100vh; height: 100dvh;
+  width: var(--largeur-menu); flex-shrink: 0;
+  background: var(--carte); border-right: 1px solid var(--bord);
+  display: flex; flex-direction: column; padding: 18px 14px;
+}
+.menu-marque { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; text-decoration: none; }
+.menu-marque img { width: 44px; height: 44px; }
+.menu-marque-nom { font-family: var(--police-titre); font-weight: 700; font-size: 24px; line-height: 1; color: var(--marine); letter-spacing: 0.02em; }
+.menu-marque-sous { font-size: 10px; letter-spacing: 0.18em; color: var(--texte-2); text-transform: uppercase; margin-top: 3px; font-weight: 600; }
+
+.menu-liens { list-style: none; display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
+.menu-lien {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px;
+  color: var(--texte-2); text-decoration: none; font-weight: 500; font-size: 15px;
+  position: relative; min-height: 44px;
+}
+.menu-lien:hover { background: var(--fond); color: var(--marine); }
+.menu-lien.actif { background: var(--bleu-pale); color: var(--marine); font-weight: 650; }
+.menu-lien.actif::before {
+  content: ''; position: absolute; left: -14px; top: 8px; bottom: 8px; width: 4px;
+  border-radius: 0 4px 4px 0; background: var(--soleil);
+}
+.menu-lien svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+.menu-utilisateur { border-top: 1px solid var(--bord); padding-top: 14px; margin-top: 10px; }
+.menu-profil { display: flex; align-items: center; gap: 10px; padding: 0 8px 10px; }
+.menu-avatar {
+  width: 36px; height: 36px; border-radius: 50%; background: var(--marine); color: #fff;
+  display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0;
+}
+.menu-nom { font-weight: 600; font-size: 14px; color: var(--marine); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-role { font-size: 12px; color: var(--texte-2); }
+.bouton-sortie {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px; border-radius: 10px; border: 1px solid var(--bord); background: var(--carte);
+  color: var(--texte-2); font-weight: 600; min-height: 44px;
+}
+.bouton-sortie:hover { color: var(--erreur); border-color: var(--erreur); }
+
+/* Barre du haut + tiroir : téléphone et tablette en portrait */
+.barre-mobile { display: none; }
+.voile { display: none; }
+@media (max-width: 899px) {
+  .coquille { flex-direction: column; }
+  .barre-mobile {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    position: sticky; top: 0; z-index: 30; background: var(--carte);
+    border-bottom: 1px solid var(--bord);
+    padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top));
+  }
+  .barre-mobile .menu-marque { padding: 0; }
+  .barre-mobile .menu-marque img { width: 36px; height: 36px; }
+  .barre-mobile .menu-marque-nom { font-size: 21px; }
+  .bouton-menu {
+    width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--bord);
+    background: var(--carte); color: var(--marine); display: flex; align-items: center; justify-content: center;
+  }
+  .menu-lateral {
+    position: fixed; z-index: 50; left: 0; top: 0; bottom: 0; height: auto;
+    width: min(84vw, 300px); transform: translateX(-102%); transition: transform 0.22s ease;
+    box-shadow: 8px 0 30px rgba(14, 42, 74, 0.18);
+    padding-top: max(18px, env(safe-area-inset-top)); padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+  .menu-lateral.ouvert { transform: translateX(0); }
+  .voile.ouvert { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(14, 42, 74, 0.35); }
+}
+
+/* ============================== Connexion / inscription ============================== */
+.login-container {
+  background:
+    radial-gradient(circle at 92% 6%, rgba(253, 194, 50, 0.55) 0 90px, rgba(253, 194, 50, 0.18) 90px 170px, transparent 171px),
+    var(--creme) !important;
+}
+.login-box { border-radius: 20px !important; box-shadow: 0 10px 40px rgba(14, 42, 74, 0.12) !important; }
+.login-box button[type="submit"] { background: var(--bleu) !important; border-radius: 10px !important; font-weight: 600; min-height: 48px; }
+.login-box button[type="submit"]:hover { background: var(--bleu-hover) !important; }
+
+/* ============================== Composants communs ============================== */
+.entete-page { padding: 22px 28px 6px; }
+.entete-page h1 { font-size: 26px; color: var(--marine); }
+.entete-page p { color: var(--texte-2); margin-top: 2px; }
+@media (max-width: 899px) { .entete-page { padding: 16px 16px 4px; } .entete-page h1 { font-size: 22px; } }
+
+.grille-indicateurs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+@media (max-width: 599px) { .grille-indicateurs { grid-template-columns: 1fr 1fr; gap: 10px; } }
+.indicateur { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 16px; box-shadow: var(--ombre); }
+.indicateur-libelle { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-2); }
+.indicateur-valeur { font-size: 26px; font-weight: 700; color: var(--marine); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.indicateur.accent { border-top: 3px solid var(--soleil); }
+@media (max-width: 599px) { .indicateur { padding: 12px; } .indicateur-valeur { font-size: 20px; } }
+
+.contenu-page { margin: 0 auto 0 0; }
+@media (max-width: 899px) { .contenu-page { padding: 12px 16px 24px !important; } }
+.carte-section { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 20px; box-shadow: var(--ombre); }
+.titre-section { font-size: 17px; color: var(--marine); margin-bottom: 14px; }
+.actions-rapides { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+@media (max-width: 599px) { .actions-rapides { grid-template-columns: 1fr; } }
+.action-rapide {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 16px; min-height: 48px; border-radius: 10px; border: 1px solid var(--bord);
+  background: var(--carte); color: var(--marine); text-decoration: none; font-weight: 600; font-size: 15px; text-align: left; width: 100%;
+}
+.action-rapide::after { content: '→'; color: var(--texte-2); }
+.action-rapide:hover { border-color: var(--bleu); background: var(--bleu-pale); }
+.action-rapide.principale { background: var(--bleu); border-color: var(--bleu); color: #fff; }
+.action-rapide.principale::after { color: #fff; }
+.action-rapide.principale:hover { background: var(--bleu-hover); }
+.action-rapide.danger { color: var(--erreur); }
+.action-rapide.danger:hover { border-color: var(--erreur); background: var(--erreur-pale); }
+.login-box { text-align: left !important; }
+.login-titre { text-align: center; color: var(--marine) !important; font-size: 20px !important; margin: 14px 0 22px !important; }
+.login-box label { color: var(--marine); font-weight: 600; }
+.login-box input { border-radius: 10px !important; border: 1px solid var(--bord) !important; min-height: 46px; }
+.login-box .register-link { text-align: center; color: var(--texte-2); }
+.login-box .register-link a { color: var(--bleu) !important; font-weight: 600; }
+@media (max-width: 899px) { .barre-mobile { flex-direction: row !important; text-align: left !important; gap: 10px !important; } }
+@media (max-width: 599px) { .indicateur.accent { grid-column: 1 / -1; } }
+.menu-marque svg { flex-shrink: 0; }
+.login-marque { text-align: center; }
+.login-marque svg { display: block; margin: 0 auto 8px; }
+.login-nom { font-family: var(--police-titre); font-weight: 700; font-size: 40px; line-height: 1; color: var(--marine); letter-spacing: 0.02em; }
+.login-sous { font-size: 11px; letter-spacing: 0.32em; text-transform: uppercase; color: var(--texte-2); font-weight: 700; margin-top: 6px; }
+@media (max-width: 480px) { .login-box { padding: 28px 22px !important; } }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { peut, LIBELLES_ROLES, deconnecter } from '../permissions/droits';
+import { peut, LIBELLES_ROLES } from '../permissions/droits';
+import { euro } from '../utils/format';
 
 const Dashboard = () => {
   const [stats, setStats] = useState({ devis: 0, factures: 0, montant: 0, clients: 0, collaborateurs: 0 });
@@ -55,10 +56,15 @@ const Dashboard = () => {
         }
       }
       
+      // Seuls les documents émis comptent ; une note de crédit diminue le montant dû
+      const emis = facturesData.filter(f => (f.statut_document || 'emise') === 'emise');
+      const factures = emis.filter(f => (f.type_document || 'facture') === 'facture');
+      const notes = emis.filter(f => f.type_document === 'note_credit');
       setStats({
         devis: devisData.length,
-        factures: facturesData.length,
-        montant: facturesData.reduce((sum, f) => sum + parseFloat(f.montant_restant || 0), 0),
+        factures: factures.length,
+        montant: factures.reduce((sum, f) => sum + parseFloat(f.montant_restant || 0), 0)
+               - notes.reduce((sum, f) => sum + parseFloat(f.montant_ttc || 0), 0),
         clients: clientsCount,
         collaborateurs: collaborateursCount
       });
@@ -98,192 +104,64 @@ const Dashboard = () => {
     }
   };
 
-  const handleLogout = () => deconnecter();
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f7fb' }}>
-      {/* Header avec logo */}
-      <div style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', padding: '20px', color: 'white' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-            <div style={{ fontSize: '40px' }}>☀️</div>
-            <div>
-              <h1 style={{ margin: 0, fontSize: '24px' }}>Anneessens & Co</h1>
-              <p style={{ margin: 0, fontSize: '12px', opacity: 0.9 }}>Solutions Panneaux Solaires</p>
-            </div>
-          </div>
-          <button onClick={handleLogout} style={{ padding: '10px 20px', background: 'rgba(255,255,255,0.2)', color: 'white', border: '1px solid rgba(255,255,255,0.3)', borderRadius: '8px', cursor: 'pointer' }}>
-            Déconnexion
-          </button>
-        </div>
+    <div>
+      <div className="entete-page">
+        <h1>{estClient ? 'Mon espace client' : estComptable ? 'Espace comptable' : 'Tableau de bord'}</h1>
+        <p>Bonjour {user.prenom || user.nom} · {LIBELLES_ROLES[user.role] || user.role}</p>
       </div>
 
-      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px' }}>
-        
-        {/* Bienvenue */}
-        <div style={{ background: 'white', padding: '20px', borderRadius: '12px', marginBottom: '20px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-          <h2 style={{ margin: 0 }}>
-            {estClient ? '👤 Mon Espace Client' : estComptable ? '📒 Espace Comptable' : `🔧 Tableau de bord ${LIBELLES_ROLES[user.role]}`}
-          </h2>
-          <p style={{ margin: '5px 0 0 0', color: '#666' }}>
-            Bienvenue, {user.prenom} {user.nom} 
-            <span style={{ 
-              marginLeft: '10px', 
-              padding: '3px 10px', 
-              background: estClient ? '#4caf50' : estComptable ? '#673ab7' : '#667eea', 
-              color: 'white', 
-              borderRadius: '20px', 
-              fontSize: '12px' 
-            }}>
-              {LIBELLES_ROLES[user.role] || user.role}
-            </span>
-          </p>
-        </div>
-
-        {/* Stats Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '30px' }}>
-          
+      <div style={{ maxWidth: '1200px', padding: '16px 28px 28px' }} className="contenu-page">
+        <div className="grille-indicateurs" style={{ marginBottom: '22px' }}>
           {estInterne && (
-            <>
-              <div style={{ background: 'white', padding: '25px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                  <div style={{ width: '50px', height: '50px', background: '#fce4ec', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px' }}>👥</div>
-                  <div>
-                    <p style={{ margin: 0, color: '#666', fontSize: '14px' }}>CLIENTS</p>
-                    <p style={{ margin: '5px 0 0 0', fontSize: '28px', fontWeight: 'bold' }}>{stats.clients}</p>
-                  </div>
-                </div>
-              </div>
-
-              {peut('utilisateurs', 'L') && <div style={{ background: 'white', padding: '25px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                  <div style={{ width: '50px', height: '50px', background: '#e8eaf6', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px' }}>👔</div>
-                  <div>
-                    <p style={{ margin: 0, color: '#666', fontSize: '14px' }}>COLLABORATEURS</p>
-                    <p style={{ margin: '5px 0 0 0', fontSize: '28px', fontWeight: 'bold' }}>{stats.collaborateurs}</p>
-                  </div>
-                </div>
-              </div>}
-            </>
+            <div className="indicateur">
+              <div className="indicateur-libelle">Clients</div>
+              <div className="indicateur-valeur">{stats.clients}</div>
+            </div>
           )}
-
-          <div style={{ background: 'white', padding: '25px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-              <div style={{ width: '50px', height: '50px', background: '#e3f2fd', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px' }}>📄</div>
-              <div>
-                <p style={{ margin: 0, color: '#666', fontSize: '14px' }}>{estInterne ? 'DEMANDES DE DEVIS' : 'MES DEMANDES'}</p>
-                <p style={{ margin: '5px 0 0 0', fontSize: '28px', fontWeight: 'bold' }}>{stats.devis}</p>
-              </div>
+          {estInterne && peut('utilisateurs', 'L') && (
+            <div className="indicateur">
+              <div className="indicateur-libelle">Collaborateurs</div>
+              <div className="indicateur-valeur">{stats.collaborateurs}</div>
             </div>
+          )}
+          <div className="indicateur">
+            <div className="indicateur-libelle">{estInterne ? 'Devis' : 'Mes demandes'}</div>
+            <div className="indicateur-valeur">{stats.devis}</div>
           </div>
-
-          <div style={{ background: 'white', padding: '25px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-              <div style={{ width: '50px', height: '50px', background: '#e8f5e9', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px' }}>🧾</div>
-              <div>
-                <p style={{ margin: 0, color: '#666', fontSize: '14px' }}>{estInterne ? 'FACTURES' : 'MES FACTURES'}</p>
-                <p style={{ margin: '5px 0 0 0', fontSize: '28px', fontWeight: 'bold' }}>{stats.factures}</p>
-              </div>
-            </div>
+          <div className="indicateur">
+            <div className="indicateur-libelle">{estInterne ? 'Factures émises' : 'Mes factures'}</div>
+            <div className="indicateur-valeur">{stats.factures}</div>
           </div>
-
-          <div style={{ background: 'white', padding: '25px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-              <div style={{ width: '50px', height: '50px', background: '#fff3e0', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px' }}>💶</div>
-              <div>
-                <p style={{ margin: 0, color: '#666', fontSize: '14px' }}>{estInterne ? 'MONTANT TOTAL DÛ' : 'MON MONTANT DÛ'}</p>
-                <p style={{ margin: '5px 0 0 0', fontSize: '28px', fontWeight: 'bold' }}>{stats.montant.toFixed(2)} €</p>
-              </div>
-            </div>
+          <div className="indicateur accent">
+            <div className="indicateur-libelle">{estInterne ? 'Montant dû par les clients' : 'Mon montant dû'}</div>
+            <div className="indicateur-valeur">{euro(stats.montant)}</div>
           </div>
         </div>
 
-        {/* Actions rapides */}
-        <div style={{ background: 'white', padding: '25px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-          <h2 style={{ margin: '0 0 20px 0' }}>📁 Actions rapides</h2>
-          
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '15px' }}>
-            
-            {peut('utilisateurs', 'L') && (
-              <a href="/comptes" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#fff8e1', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #ffb300' }}>
-                <span style={{ fontSize: '24px' }}>🔐</span>
-                <span style={{ fontWeight: '500' }}>Comptes et rôles</span>
-              </a>
-            )}
-
-            {estComptable && (
-              <a href="/clients" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#fce4ec', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #e91e63' }}>
-                <span style={{ fontSize: '24px' }}>👥</span>
-                <span style={{ fontWeight: '500' }}>Clients (lecture)</span>
-              </a>
-            )}
-
-            {isAdmin ? (
-              <>
-                <a href="/clients" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#fce4ec', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #e91e63' }}>
-                  <span style={{ fontSize: '24px' }}>👥</span>
-                  <span style={{ fontWeight: '500' }}>Mes Clients</span>
-                </a>
-                <a href="/collaborateurs" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#e8eaf6', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #3f51b5' }}>
-                  <span style={{ fontSize: '24px' }}>👔</span>
-                  <span style={{ fontWeight: '500' }}>Mes Collaborateurs</span>
-                </a>
-                <a href="/devis" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#e3f2fd', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #2196f3' }}>
-                  <span style={{ fontSize: '24px' }}>📄</span>
-                  <span style={{ fontWeight: '500' }}>Traiter les demandes</span>
-                </a>
-              </>
-            ) : estClient && (
-              <>
-                <a href="/devis" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#e3f2fd', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #2196f3' }}>
-                  <span style={{ fontSize: '24px' }}>➕</span>
-                  <span style={{ fontWeight: '500' }}>Nouvelle demande de devis</span>
-                </a>
-                <button onClick={() => setShowEditProfile(true)} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#fff3e0', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #ff9800', cursor: 'pointer', width: '100%' }}>
-                  <span style={{ fontSize: '24px' }}>✏️</span>
-                  <span style={{ fontWeight: '500' }}>Modifier mes informations</span>
-                </button>
-              </>
-            )}
-
-            <a href="/devis" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#f5f7fb', borderRadius: '10px', textDecoration: 'none', color: '#333' }}>
-              <span style={{ fontSize: '24px' }}>📋</span>
-              <span style={{ fontWeight: '500' }}>{estInterne ? 'Tous les devis' : 'Mes demandes'}</span>
-            </a>
-
-            <a href="/factures" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#f5f7fb', borderRadius: '10px', textDecoration: 'none', color: '#333' }}>
-              <span style={{ fontSize: '24px' }}>🧾</span>
-              <span style={{ fontWeight: '500' }}>{estInterne ? 'Toutes les factures' : 'Mes factures'}</span>
-            </a>
-            {peut('etats', 'L') && (
-  <a href="/tva" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#ede7f6', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #673ab7' }}>
-    <span style={{ fontSize: '24px' }}>📊</span>
-    <span style={{ fontWeight: '500' }}>État de TVA</span>
-  </a>
-)}
-
-            <a href="/produits" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#e8f5e9', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #4caf50' }}>
-              <span style={{ fontSize: '24px' }}>☀️</span>
-              <span style={{ fontWeight: '500' }}>Nos Produits Solaires</span>
-            </a>
-
-            {estClient && (
-              <button onClick={handleDeleteAccount} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#ffebee', borderRadius: '10px', textDecoration: 'none', color: '#c62828', border: '2px solid #e53935', cursor: 'pointer', width: '100%' }}>
-                <span style={{ fontSize: '24px' }}>🗑️</span>
-                <span style={{ fontWeight: '500' }}>Supprimer mon compte</span>
-              </button>
-            )}
-
+        <section className="carte-section">
+          <h2 className="titre-section">Actions rapides</h2>
+          <div className="actions-rapides">
+            {estClient && <a className="action-rapide principale" href="/devis">Nouvelle demande de devis</a>}
+            {isAdmin && <a className="action-rapide principale" href="/devis">Traiter les demandes de devis</a>}
+            <a className="action-rapide" href="/devis">{estInterne ? 'Tous les devis' : 'Mes demandes'}</a>
+            <a className="action-rapide" href="/factures">{estInterne ? 'Toutes les factures' : 'Mes factures'}</a>
+            {peut('etats', 'L') && <a className="action-rapide" href="/tva">État de TVA</a>}
+            {estInterne && <a className="action-rapide" href="/clients">{estComptable ? 'Clients (lecture)' : 'Clients'}</a>}
+            {peut('utilisateurs', 'L') && <a className="action-rapide" href="/comptes">Comptes et rôles</a>}
+            <a className="action-rapide" href="/produits">Nos produits solaires</a>
+            {estClient && <button className="action-rapide" onClick={() => setShowEditProfile(true)}>Modifier mes informations</button>}
+            {estClient && <button className="action-rapide danger" onClick={handleDeleteAccount}>Supprimer mon compte</button>}
           </div>
-        </div>
-
+        </section>
       </div>
 
       {/* Modal Modifier Profil */}
       {showEditProfile && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div style={{ background: 'white', padding: '30px', borderRadius: '16px', width: '90%', maxWidth: '500px', maxHeight: '80vh', overflowY: 'auto' }}>
-            <h2 style={{ margin: '0 0 20px 0', color: '#667eea' }}>✏️ Modifier mes informations</h2>
+            <h2 style={{ margin: '0 0 20px 0', color: 'var(--bleu)' }}>✏️ Modifier mes informations</h2>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
               <div>
@@ -361,7 +239,7 @@ const Dashboard = () => {
             <div style={{ display: 'flex', gap: '15px', marginTop: '25px' }}>
               <button
                 onClick={handleSaveProfile}
-                style={{ flex: 1, padding: '12px', background: '#667eea', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '500', fontSize: '16px' }}
+                style={{ flex: 1, padding: '12px', background: 'var(--bleu)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '500', fontSize: '16px' }}
               >
                 💾 Sauvegarder
               </button>

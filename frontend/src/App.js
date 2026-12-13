@@ -13,6 +13,7 @@ import EtatTVA from './pages/EtatTVA';
 import PageProtegee from './permissions/PageProtegee';
 import ComptesRoles from './permissions/ComptesRoles';
 import AccesRefuse from './permissions/AccesRefuse';
+import Coquille from './components/Coquille';
 import { installerSession, rafraichirDroits } from './permissions/session';
 
 installerSession();
@@ -27,14 +28,17 @@ function App() {
         <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/dashboard" element={<PageProtegee><Dashboard /></PageProtegee>} />
-        <Route path="/devis" element={<PageProtegee ressource="devis"><Devis /></PageProtegee>} />
-        <Route path="/factures" element={<PageProtegee ressource="factures"><Factures /></PageProtegee>} />
-        <Route path="/produits" element={<PageProtegee ressource="produits"><Produits /></PageProtegee>} />
-        <Route path="/clients" element={<PageProtegee ressource="clients"><Clients /></PageProtegee>} />
-        <Route path="/collaborateurs" element={<PageProtegee ressource="utilisateurs"><Collaborateurs /></PageProtegee>} />
-        <Route path="/tva" element={<PageProtegee ressource="etats"><EtatTVA /></PageProtegee>} />
-        <Route path="/comptes" element={<PageProtegee ressource="utilisateurs"><ComptesRoles /></PageProtegee>} />
+        {/* Pages connectées : menu commun (Coquille) */}
+        <Route element={<Coquille />}>
+          <Route path="/dashboard" element={<PageProtegee><Dashboard /></PageProtegee>} />
+          <Route path="/devis" element={<PageProtegee ressource="devis"><Devis /></PageProtegee>} />
+          <Route path="/factures" element={<PageProtegee ressource="factures"><Factures /></PageProtegee>} />
+          <Route path="/produits" element={<PageProtegee ressource="produits"><Produits /></PageProtegee>} />
+          <Route path="/clients" element={<PageProtegee ressource="clients"><Clients /></PageProtegee>} />
+          <Route path="/collaborateurs" element={<PageProtegee ressource="utilisateurs"><Collaborateurs /></PageProtegee>} />
+          <Route path="/tva" element={<PageProtegee ressource="etats"><EtatTVA /></PageProtegee>} />
+          <Route path="/comptes" element={<PageProtegee ressource="utilisateurs"><ComptesRoles /></PageProtegee>} />
+        </Route>
         <Route path="/acces-refuse" element={<AccesRefuse />} />
       </Routes>
     </Router>

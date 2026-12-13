@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { euro } from '../utils/format';
 import axios from 'axios';
 import { peut } from '../permissions/droits';
 
@@ -136,9 +137,9 @@ const Factures = () => {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f7fb' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--fond)' }}>
       {/* Header */}
-      <div style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', padding: '20px', color: 'white' }}>
+      <div style={{ background: 'var(--grad-entete)', padding: '20px', color: 'white' }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
             <div style={{ fontSize: '40px' }}>☀️</div>
@@ -174,7 +175,7 @@ const Factures = () => {
 
         {/* Info PEPPOL pour admin */}
         {isAdmin && (
-          <div style={{ background: 'linear-gradient(135deg, #1a237e 0%, #283593 100%)', padding: '20px', borderRadius: '12px', marginBottom: '20px', color: 'white' }}>
+          <div style={{ background: 'var(--grad-entete)', padding: '20px', borderRadius: '12px', marginBottom: '20px', color: 'white' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px', flexWrap: 'wrap' }}>
               <div style={{ fontSize: '40px' }}>🌐</div>
               <div style={{ flex: 1 }}>
@@ -200,7 +201,7 @@ const Factures = () => {
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '900px' }}>
               <thead>
-                <tr style={{ background: '#667eea', color: 'white' }}>
+                <tr style={{ background: 'var(--bleu)', color: 'white' }}>
                   <th style={{ padding: '15px', textAlign: 'left' }}>N° Facture</th>
                   {isAdmin && <th style={{ padding: '15px', textAlign: 'left' }}>Client</th>}
                   <th style={{ padding: '15px', textAlign: 'left' }}>Date</th>
@@ -221,7 +222,7 @@ const Factures = () => {
                 ) : (
                   factures.map(f => (
                     <tr key={f.id_facture} style={{ borderBottom: '1px solid #eee' }}>
-                      <td style={{ padding: '15px', fontWeight: 'bold', color: '#667eea' }}>{f.numero_facture}</td>
+                      <td style={{ padding: '15px', fontWeight: 'bold', color: 'var(--bleu)' }}>{f.numero_facture}</td>
                       {isAdmin && (
                         <td style={{ padding: '15px' }}>
                           <div>{f.Client?.nom} {f.Client?.prenom}</div>
@@ -230,7 +231,7 @@ const Factures = () => {
                       )}
                       <td style={{ padding: '15px' }}>{new Date(f.date_emission).toLocaleDateString('fr-FR')}</td>
                       <td style={{ padding: '15px' }}>{new Date(f.date_echeance).toLocaleDateString('fr-FR')}</td>
-                      <td style={{ padding: '15px', textAlign: 'right', fontWeight: 'bold', fontSize: '16px' }}>{parseFloat(f.montant_ttc || 0).toFixed(2)} €</td>
+                      <td style={{ padding: '15px', textAlign: 'right', fontWeight: 'bold', fontSize: '16px' }}>{euro(f.montant_ttc || 0)}</td>
                       <td style={{ padding: '15px', textAlign: 'center' }}>{getStatutBadge(f.statut_paiement)}</td>
                       <td style={{ padding: '15px', textAlign: 'center' }}>
                         <button 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { euro } from '../utils/format';
 import axios from 'axios';
 import { peut } from '../permissions/droits';
 
@@ -150,12 +151,12 @@ const Devis = () => {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f7fb' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--fond)' }}>
       {/* Modal Remise */}
       {showRemiseModal && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div style={{ background: 'white', padding: '30px', borderRadius: '15px', width: '90%', maxWidth: '450px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)' }}>
-            <h2 style={{ margin: '0 0 20px 0', color: '#667eea', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <h2 style={{ margin: '0 0 20px 0', color: 'var(--bleu)', display: 'flex', alignItems: 'center', gap: '10px' }}>
               🏷️ Appliquer une Remise
             </h2>
             
@@ -212,7 +213,7 @@ const Devis = () => {
         </div>
       )}
 
-      <div style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', padding: '20px', color: 'white' }}>
+      <div style={{ background: 'var(--grad-entete)', padding: '20px', color: 'white' }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           <div>
             <h1 style={{ margin: 0, fontSize: '24px' }}>{isAdmin ? '📄 Gestion des Devis' : '📄 Mes Demandes de Devis'}</h1>
@@ -223,7 +224,7 @@ const Devis = () => {
               ← Retour
             </button>
             {!isAdmin && (
-              <button onClick={() => setShowForm(true)} style={{ padding: '12px 25px', background: 'white', color: '#667eea', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', fontSize: '14px' }}>
+              <button onClick={() => setShowForm(true)} style={{ padding: '12px 25px', background: 'white', color: 'var(--bleu)', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', fontSize: '14px' }}>
                 + Nouvelle Demande
               </button>
             )}
@@ -235,7 +236,7 @@ const Devis = () => {
         
         {showForm && !isAdmin && (
           <div style={{ background: '#fff', padding: '25px', borderRadius: '12px', marginBottom: '20px', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
-            <h2 style={{ color: '#667eea', margin: '0 0 20px 0' }}>📝 Nouvelle Demande de Devis</h2>
+            <h2 style={{ color: 'var(--bleu)', margin: '0 0 20px 0' }}>📝 Nouvelle Demande de Devis</h2>
             <div style={{ background: '#f0f7ff', padding: '15px', borderRadius: '8px', marginBottom: '20px' }}>
               <strong>Client:</strong> {user.prenom} {user.nom} - {user.email}
             </div>
@@ -243,11 +244,11 @@ const Devis = () => {
               <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '20px' }}>
                 <thead>
                   <tr>
-                    <th style={{ background: '#667eea', color: '#fff', padding: '12px', textAlign: 'left' }}>Produit</th>
-                    <th style={{ background: '#667eea', color: '#fff', padding: '12px', textAlign: 'right', width: '100px' }}>Prix unit.</th>
-                    <th style={{ background: '#667eea', color: '#fff', padding: '12px', textAlign: 'center', width: '80px' }}>Qté</th>
-                    <th style={{ background: '#667eea', color: '#fff', padding: '12px', textAlign: 'right', width: '100px' }}>Total</th>
-                    <th style={{ background: '#667eea', color: '#fff', padding: '12px', width: '50px' }}></th>
+                    <th style={{ background: 'var(--bleu)', color: '#fff', padding: '12px', textAlign: 'left' }}>Produit</th>
+                    <th style={{ background: 'var(--bleu)', color: '#fff', padding: '12px', textAlign: 'right', width: '100px' }}>Prix unit.</th>
+                    <th style={{ background: 'var(--bleu)', color: '#fff', padding: '12px', textAlign: 'center', width: '80px' }}>Qté</th>
+                    <th style={{ background: 'var(--bleu)', color: '#fff', padding: '12px', textAlign: 'right', width: '100px' }}>Total</th>
+                    <th style={{ background: 'var(--bleu)', color: '#fff', padding: '12px', width: '50px' }}></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -274,12 +275,12 @@ const Devis = () => {
                   })}
                 </tbody>
               </table>
-              <button type="button" onClick={() => setLignes([...lignes, { produit_id: '', quantite: 1 }])} style={{ padding: '10px 20px', background: '#667eea', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', marginBottom: '20px' }}>+ Ajouter un produit</button>
+              <button type="button" onClick={() => setLignes([...lignes, { produit_id: '', quantite: 1 }])} style={{ padding: '10px 20px', background: 'var(--bleu)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', marginBottom: '20px' }}>+ Ajouter un produit</button>
               
               <div style={{ background: '#f8f9fa', padding: '20px', borderRadius: '8px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}><span>Total HTVA:</span><span>{totaux.htva} €</span></div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}><span>TVA (21%):</span><span>{totaux.tva} €</span></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', fontSize: '1.2rem', fontWeight: 'bold', borderTop: '2px solid #667eea', marginTop: '10px' }}><span>Total TVAC:</span><span style={{ color: '#667eea' }}>{totaux.tvac} €</span></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', fontSize: '1.2rem', fontWeight: 'bold', borderTop: '2px solid var(--bleu)', marginTop: '10px' }}><span>Total TVAC:</span><span style={{ color: 'var(--bleu)' }}>{totaux.tvac} €</span></div>
               </div>
               
               <div style={{ display: 'flex', gap: '15px', marginTop: '20px' }}>
@@ -301,7 +302,7 @@ const Devis = () => {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px', flexWrap: 'wrap' }}>
-                    <span style={{ fontWeight: 'bold', color: '#667eea', fontSize: '18px' }}>{d.numero_devis}</span>
+                    <span style={{ fontWeight: 'bold', color: 'var(--bleu)', fontSize: '18px' }}>{d.numero_devis}</span>
                     {getStatut(d.statut)}
                     {parseFloat(d.remise || 0) > 0 && (
                       <span style={{ background: '#ff9800', color: 'white', padding: '4px 10px', borderRadius: '15px', fontSize: '12px', fontWeight: 'bold' }}>
@@ -318,11 +319,11 @@ const Devis = () => {
                   </div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#667eea' }}>{parseFloat(d.montant_ttc || 0).toFixed(2)} €</div>
+                  <div style={{ fontSize: '24px', fontWeight: 'bold', color: 'var(--bleu)' }}>{euro(d.montant_ttc || 0)}</div>
                   <div style={{ fontSize: '12px', color: '#888' }}>TTC</div>
                 </div>
               </div>
-              <div style={{ marginTop: '10px', color: '#667eea', fontSize: '14px' }}>
+              <div style={{ marginTop: '10px', color: 'var(--bleu)', fontSize: '14px' }}>
                 {expandedDevis === d.id_devis ? '▲ Masquer les détails' : '▼ Voir les détails des articles'}
               </div>
             </div>
@@ -334,10 +335,10 @@ const Devis = () => {
                 <table style={{ width: '100%', borderCollapse: 'collapse', background: 'white', borderRadius: '8px', overflow: 'hidden' }}>
                   <thead>
                     <tr>
-                      <th style={{ background: '#667eea', color: 'white', padding: '12px', textAlign: 'left' }}>Article</th>
-                      <th style={{ background: '#667eea', color: 'white', padding: '12px', textAlign: 'right', width: '100px' }}>Prix unit.</th>
-                      <th style={{ background: '#667eea', color: 'white', padding: '12px', textAlign: 'center', width: '80px' }}>Quantité</th>
-                      <th style={{ background: '#667eea', color: 'white', padding: '12px', textAlign: 'right', width: '120px' }}>Total ligne</th>
+                      <th style={{ background: 'var(--bleu)', color: 'white', padding: '12px', textAlign: 'left' }}>Article</th>
+                      <th style={{ background: 'var(--bleu)', color: 'white', padding: '12px', textAlign: 'right', width: '100px' }}>Prix unit.</th>
+                      <th style={{ background: 'var(--bleu)', color: 'white', padding: '12px', textAlign: 'center', width: '80px' }}>Quantité</th>
+                      <th style={{ background: 'var(--bleu)', color: 'white', padding: '12px', textAlign: 'right', width: '120px' }}>Total ligne</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -348,10 +349,10 @@ const Devis = () => {
                             <strong>{ligne.description_personnalisee || ligne.Prestation?.nom || 'Article'}</strong>
                           </td>
                           <td style={{ padding: '12px', borderBottom: '1px solid #eee', textAlign: 'right' }}>
-                            {parseFloat(ligne.prix_unitaire || 0).toFixed(2)} €
+                            {euro(ligne.prix_unitaire || 0)}
                           </td>
                           <td style={{ padding: '12px', borderBottom: '1px solid #eee', textAlign: 'center' }}>
-                            <span style={{ background: '#667eea', color: 'white', padding: '4px 12px', borderRadius: '20px', fontWeight: 'bold' }}>
+                            <span style={{ background: 'var(--bleu)', color: 'white', padding: '4px 12px', borderRadius: '20px', fontWeight: 'bold' }}>
                               {ligne.quantite}
                             </span>
                           </td>
@@ -371,7 +372,7 @@ const Devis = () => {
                   <tfoot>
                     <tr style={{ background: '#f0f0f0' }}>
                       <td colSpan="3" style={{ padding: '12px', textAlign: 'right', fontWeight: 'bold' }}>Sous-total HTVA:</td>
-                      <td style={{ padding: '12px', textAlign: 'right', fontWeight: 'bold' }}>{parseFloat(d.montant_ht || 0).toFixed(2)} €</td>
+                      <td style={{ padding: '12px', textAlign: 'right', fontWeight: 'bold' }}>{euro(d.montant_ht || 0)}</td>
                     </tr>
                     {parseFloat(d.remise || 0) > 0 && (
                       <>
@@ -394,11 +395,11 @@ const Devis = () => {
                     )}
                     <tr style={{ background: '#f0f0f0' }}>
                       <td colSpan="3" style={{ padding: '12px', textAlign: 'right' }}>TVA ({d.taux_tva || 21}%):</td>
-                      <td style={{ padding: '12px', textAlign: 'right' }}>{parseFloat(d.montant_tva || 0).toFixed(2)} €</td>
+                      <td style={{ padding: '12px', textAlign: 'right' }}>{euro(d.montant_tva || 0)}</td>
                     </tr>
-                    <tr style={{ background: '#667eea', color: 'white' }}>
+                    <tr style={{ background: 'var(--bleu)', color: 'white' }}>
                       <td colSpan="3" style={{ padding: '15px', textAlign: 'right', fontWeight: 'bold', fontSize: '16px' }}>Total TVAC:</td>
-                      <td style={{ padding: '15px', textAlign: 'right', fontWeight: 'bold', fontSize: '18px' }}>{parseFloat(d.montant_ttc || 0).toFixed(2)} €</td>
+                      <td style={{ padding: '15px', textAlign: 'right', fontWeight: 'bold', fontSize: '18px' }}>{euro(d.montant_ttc || 0)}</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -415,7 +416,7 @@ const Devis = () => {
                     <select 
                       value={d.statut} 
                       onChange={e => updateStatut(d.id_devis, e.target.value)} 
-                      style={{ padding: '10px 15px', border: '2px solid #667eea', borderRadius: '6px', fontSize: '14px', cursor: 'pointer' }}
+                      style={{ padding: '10px 15px', border: '2px solid var(--bleu)', borderRadius: '6px', fontSize: '14px', cursor: 'pointer' }}
                       onClick={e => e.stopPropagation()}
                     >
                       <option value="brouillon">⏳ En attente</option>

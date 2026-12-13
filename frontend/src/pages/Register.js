@@ -67,7 +67,7 @@ const Register = () => {
       <div className="login-container">
         <div className="login-box" style={{ maxWidth: '400px', textAlign: 'center' }}>
           <div style={{ fontSize: '60px', marginBottom: '20px' }}>🔐</div>
-          <h2 style={{ color: '#667eea', marginBottom: '10px' }}>Accès Administrateur</h2>
+          <h2 style={{ color: 'var(--bleu)', marginBottom: '10px' }}>Accès Administrateur</h2>
           <p style={{ color: '#666', marginBottom: '30px' }}>Entrez le code secret pour créer un compte administrateur</p>
           
           {codeError && (
@@ -115,7 +115,7 @@ const Register = () => {
               style={{
                 flex: 1,
                 padding: '12px',
-                background: '#667eea',
+                background: 'var(--bleu)',
                 color: 'white',
                 border: 'none',
                 borderRadius: '8px',
@@ -138,7 +138,7 @@ const Register = () => {
         <div className="login-box" style={{ maxWidth: '500px' }}>
           <div style={{ textAlign: 'center', marginBottom: '20px' }}>
             <div style={{ fontSize: '50px', marginBottom: '10px' }}>☀️</div>
-            <h1 style={{ margin: '0 0 5px 0', color: '#667eea' }}>Anneessens & Co</h1>
+            <h1 style={{ margin: '0 0 5px 0', color: 'var(--bleu)' }}>Anneessens & Co</h1>
             <p style={{ margin: 0, color: '#666', fontSize: '14px' }}>Solutions Panneaux Solaires</p>
           </div>
           
@@ -156,7 +156,7 @@ const Register = () => {
               </div>
             </button>
 
-            <button onClick={handleAdminClick} style={{ padding: '25px', border: '2px solid #667eea', borderRadius: '12px', background: '#e3f2fd', cursor: 'pointer', textAlign: 'left' }}>
+            <button onClick={handleAdminClick} style={{ padding: '25px', border: '2px solid var(--bleu)', borderRadius: '12px', background: '#e3f2fd', cursor: 'pointer', textAlign: 'left' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
                 <span style={{ fontSize: '40px' }}>🔧</span>
                 <div>
@@ -180,12 +180,12 @@ const Register = () => {
       <div className="login-box" style={{ maxWidth: '550px' }}>
         <div style={{ textAlign: 'center', marginBottom: '15px' }}>
           <div style={{ fontSize: '40px', marginBottom: '5px' }}>☀️</div>
-          <h1 style={{ margin: '0', color: '#667eea', fontSize: '20px' }}>Anneessens & Co</h1>
+          <h1 style={{ margin: '0', color: 'var(--bleu)', fontSize: '20px' }}>Anneessens & Co</h1>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
           <h2 style={{ margin: 0 }}>Inscription {role === 'admin' ? 'Admin' : 'Client'}</h2>
-          <span style={{ padding: '5px 15px', borderRadius: '20px', fontSize: '14px', fontWeight: 'bold', background: role === 'admin' ? '#667eea' : '#4caf50', color: 'white' }}>
+          <span style={{ padding: '5px 15px', borderRadius: '20px', fontSize: '14px', fontWeight: 'bold', background: role === 'admin' ? 'var(--bleu)' : '#4caf50', color: 'white' }}>
             {role === 'admin' ? '🔧 Admin' : '👤 Client'}
           </span>
         </div>
@@ -200,11 +200,11 @@ const Register = () => {
         {role === 'client' && (
           <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
             <button type="button" onClick={() => { setIsEntreprise(false); setFormData({ ...formData, type_client: 'particulier', numero_tva: '' }); }}
-              style={{ flex: 1, padding: '12px', border: '2px solid', borderColor: !isEntreprise ? '#667eea' : '#ddd', background: !isEntreprise ? '#667eea' : 'white', color: !isEntreprise ? 'white' : '#333', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}>
+              style={{ flex: 1, padding: '12px', border: '2px solid', borderColor: !isEntreprise ? 'var(--bleu)' : '#ddd', background: !isEntreprise ? 'var(--bleu)' : 'white', color: !isEntreprise ? 'white' : '#333', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}>
               👤 Particulier
             </button>
             <button type="button" onClick={() => { setIsEntreprise(true); setFormData({ ...formData, type_client: 'professionnel' }); }}
-              style={{ flex: 1, padding: '12px', border: '2px solid', borderColor: isEntreprise ? '#667eea' : '#ddd', background: isEntreprise ? '#667eea' : 'white', color: isEntreprise ? 'white' : '#333', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}>
+              style={{ flex: 1, padding: '12px', border: '2px solid', borderColor: isEntreprise ? 'var(--bleu)' : '#ddd', background: isEntreprise ? 'var(--bleu)' : 'white', color: isEntreprise ? 'white' : '#333', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}>
               🏢 Entreprise
             </button>
           </div>
