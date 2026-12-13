@@ -18,7 +18,7 @@ JOIN journal j ON e.id_journal = j.id_journal
 JOIN ligne_ecriture l ON e.id_ecriture = l.id_ecriture
 JOIN compte_comptable c ON l.id_compte = c.id_compte
 JOIN periode p ON e.id_periode = p.id_periode
-WHERE e.statut = 'valide';
+WHERE e.statut = 'validee';
 
 -- B.4.1 : Consultation du grand livre
 
@@ -147,3 +147,65 @@ FROM v_compte_resultats r
 LEFT JOIN v_bilan b
     ON r.id_exercice = b.id_exercice
 GROUP BY r.id_exercice, r.resultat;
+
+
+-- B.4.2 : Consultation du bilan a une date donnee
+
+CREATE OR REPLACE FUNCTION fn_bilan_a_date(
+    p_id_exercice INTEGER,
+    p_date DATE
+)
+RETURNS TABLE (
+    id_exercice INTEGER,
+    date_bilan DATE,
+    total_actif NUMERIC,
+    total_dettes NUMERIC,
+    resultat_exercice NUMERIC,
+    total_passif NUMERIC
+)
+LANGUAGE SQL
+STABLE
+AS $$
+    WITH totaux AS (
+        SELECT
+            COALESCE(SUM(
+                CASE
+                    WHEN c.classe::text IN ('1','2','3','4','5')
+                         AND c.type::text = 'actif'
+                    THEN j.debit - j.credit
+                    ELSE 0
+                END
+            ), 0) AS actif,
+
+            COALESCE(SUM(
+                CASE
+                    WHEN c.classe::text IN ('1','2','3','4','5')
+                         AND c.type::text = 'passif'
+                    THEN j.credit - j.debit
+                    ELSE 0
+                END
+            ), 0) AS dettes,
+
+            COALESCE(SUM(
+                CASE
+                    WHEN c.classe::text IN ('6','7')
+                    THEN j.credit - j.debit
+                    ELSE 0
+                END
+            ), 0) AS resultat
+
+        FROM v_journaux j
+        JOIN compte_comptable c
+            ON j.numero_compte = c.numero
+        WHERE j.id_exercice = p_id_exercice
+          AND j.date_ecriture <= p_date
+    )
+    SELECT
+        p_id_exercice,
+        p_date,
+        actif,
+        dettes,
+        resultat,
+        dettes + resultat
+    FROM totaux;
+$$;
