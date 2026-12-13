@@ -13,8 +13,8 @@ echo "✅ psql : $PSQL (utilisateur PostgreSQL : $UTILISATEUR_PG)"
 if ! "$PSQL" -U "$UTILISATEUR_PG" -d postgres -c "SELECT 1;" >/dev/null 2>&1; then
   echo "❌ PostgreSQL ne répond pas : brew services start postgresql@16"; exit 1; fi
 echo "→ Création de la base $BASE (omc_db n'est pas touchée)"
-"$PSQL" -U "$UTILISATEUR_PG" -d postgres -q -c "DROP DATABASE IF EXISTS $BASE;" -c "CREATE DATABASE $BASE;"
-for s in schema.sql migrations/b1_roles_comptable.sql b2_02_tables_comptables.sql b2_03_reference.sql b2_04_evolution_existant.sql b2_05_regles_metier.sql 10_tva_etat.sql consultations_comptables.sql migrations/etape5_peppol.sql test/etape5_donnees_demo.sql; do
+"$PSQL" -U "$UTILISATEUR_PG" -d postgres -q -c "DROP DATABASE IF EXISTS $BASE WITH (FORCE);" -c "CREATE DATABASE $BASE;"
+for s in schema.sql migrations/b1_roles_comptable.sql b2_02_tables_comptables.sql b2_03_reference.sql b2_04_evolution_existant.sql b2_05_regles_metier.sql 10_tva_etat.sql consultations_comptables.sql migrations/etape5_peppol.sql test/etape5_donnees_demo.sql test/jeu_demo_commun.sql; do
   echo "→ database/$s"
   "$PSQL" -U "$UTILISATEUR_PG" -d "$BASE" -q -v ON_ERROR_STOP=1 -f "database/$s" >/dev/null
 done
