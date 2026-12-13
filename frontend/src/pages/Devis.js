@@ -79,22 +79,38 @@ const Devis = () => {
     } catch (err) { alert('Erreur: ' + (err.response?.data?.message || err.message)); }
   };
 
+  // Message du serveur en cas de refus (422 règle métier, 409 doublon, 403 droits)
+  const messageErreur = (err) =>
+    (err.response && err.response.data && err.response.data.message) || err.message;
+
   const handleDelete = async (id) => {
     if (window.confirm('Supprimer ?')) {
-      await axios.delete(`${API_URL}/devis/${id}`, config);
+      try {
+        await axios.delete(`${API_URL}/devis/${id}`, config);
+      } catch (err) {
+        alert(messageErreur(err));
+      }
       fetchDevis();
     }
   };
 
   const updateStatut = async (id, statut) => {
-    await axios.patch(`${API_URL}/devis/${id}/statut`, { statut }, config);
+    try {
+      await axios.patch(`${API_URL}/devis/${id}/statut`, { statut }, config);
+    } catch (err) {
+      alert(messageErreur(err));
+    }
     fetchDevis();
   };
 
   const convertir = async (id) => {
     if (window.confirm('Convertir en facture ?')) {
-      await axios.post(`${API_URL}/devis/${id}/convertir-facture`, {}, config);
-      alert('Facture créée !');
+      try {
+        const res = await axios.post(`${API_URL}/devis/${id}/convertir-facture`, {}, config);
+        alert(res.data.message);
+      } catch (err) {
+        alert(messageErreur(err));
+      }
       fetchDevis();
     }
   };
