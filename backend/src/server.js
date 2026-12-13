@@ -16,6 +16,7 @@ const prestationRoutes = require('./routes/prestation.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const utilisateurRoutes = require('./routes/utilisateur.routes');
 const peppolRoutes = require('./routes/peppol.routes');
+const consultationsRoutes = require('./routes/consultations.routes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -53,7 +54,7 @@ app.use('/api/prestations', prestationRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/utilisateurs', utilisateurRoutes);
 app.use('/api/peppol', peppolRoutes);
-
+app.use('/api/comptabilite', consultationsRoutes);
 // ============================================
 // GESTION DES ERREURS
 // ============================================
