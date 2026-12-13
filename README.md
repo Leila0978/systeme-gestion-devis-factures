@@ -4,7 +4,7 @@ Application de gestion pour une entreprise de panneaux solaires : clients, devis
 
 **Architecture trois tiers :** écrans React (navigateur, aussi sur téléphone) → serveur Node.js / Express (l'API : droits et règles) → base PostgreSQL. Le serveur parle aussi à deux services extérieurs : le service e-mail et la plateforme PEPPOL de test.
 
-Ce guide a été suivi et vérifié le 10/12/2026 sur un ordinateur Windows neuf.
+Ce guide a été suivi et vérifié le 14/12/2026 sur Windows, avec la version de `main`.
 
 ## 1. Prérequis
 
@@ -23,8 +23,9 @@ Dans un terminal, depuis le dossier du projet. Remplacer `…` par le mot de pas
 ```powershell
 cd database
 $env:PGCLIENTENCODING = "UTF8"
-$env:PGPASSWORD = "…"
+$env:PGPASSWORD = '…'
 $psql = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
+& $psql -U postgres -c "DROP DATABASE IF EXISTS omc_integ WITH (FORCE);"
 & $psql -U postgres -c "CREATE DATABASE omc_integ;"
 & $psql -U postgres -d omc_integ -f schema.sql
 & $psql -U postgres -d omc_integ -f migrations/b1_roles_comptable.sql
@@ -36,9 +37,10 @@ $psql = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
 & $psql -U postgres -d omc_integ -f consultations_comptables.sql
 & $psql -U postgres -d omc_integ -f migrations/etape5_peppol.sql
 & $psql -U postgres -d omc_integ -f test/etape5_donnees_demo.sql
+& $psql -U postgres -d omc_integ -f test/jeu_demo_commun.sql
 ```
 
-Aucune ligne ne doit afficher le mot `ERROR`.
+Aucune ligne ne doit afficher le mot `ERROR` (les lignes `NOTICE` sont normales). La ligne `DROP DATABASE` efface une ancienne base `omc_integ` : elle sert à repartir de zéro.
 
 ## 3. Paramètres
 
@@ -46,7 +48,8 @@ Copier `backend\.env.example` en `backend\.env`, puis y mettre :
 
 - `DB_NAME=omc_integ`, `DB_USER=postgres` et `DB_PASSWORD` (le mot de passe PostgreSQL) ;
 - `JWT_SECRET` : un texte secret de votre choix (il signe le jeton de connexion) ;
-- `PEPPOL_API_URL=http://localhost:4000`, `PEPPOL_API_KEY=cle-de-test` et `PEPPOL_TIMEOUT_MS=30000`.
+- `PEPPOL_API_URL=http://localhost:4000`, `PEPPOL_API_KEY=cle-de-test` et `PEPPOL_TIMEOUT_MS=30000` ;
+- `EMAIL_USER=omc.projet.si2026@gmail.com` et `EMAIL_PASSWORD` : le mot de passe d'application de 16 lettres, sans espaces (donné en privé). Sans ces deux lignes, l'application fonctionne, mais n'envoie pas d'e-mail.
 
 Enregistrer le fichier. Il ne doit jamais être envoyé sur GitHub (il est dans `.gitignore`).
 
@@ -69,7 +72,7 @@ Un terminal pour chacun, à laisser ouvert. Sous Windows, écrire `npm.cmd` et n
 | Comptable | comptable@omc.be | Comptable123! |
 | Client | jean.dupont@example.com | client123 |
 
-Contrôle : connecté en admin, le tableau de bord affiche 5 clients et 7 factures de démonstration.
+Contrôle : connecté en admin, le tableau de bord affiche 5 clients et 11 factures de démonstration.
 
 ## 6. Tests automatiques
 
@@ -89,8 +92,18 @@ npx jest tests/tva.unit.test.js   # calculs de TVA (partie 3)
 | « port 5000 already in use » | Un ancien serveur tourne encore | Fermer son terminal, puis relancer |
 | Le tableau de bord montre 0 facture | Le serveur lit une autre base | Vérifier `DB_NAME=omc_integ`, enregistrer `.env`, relancer le serveur |
 | « npm.ps1 ne peut pas être chargé » | PowerShell bloque les scripts | Écrire `npm.cmd` au lieu de `npm` |
+| « Facture créée — e-mail non envoyé » et « Invalid login: 535 » dans le terminal du serveur | Mot de passe d'application faux, ou créé sur un autre compte Google | Recréer le mot de passe d'application sur le compte du projet, corriger `EMAIL_PASSWORD`, relancer le serveur |
 
-## 8. Sauvegarde et restauration
+## 8. Ouvrir l'application sur un téléphone (lien temporaire)
+
+Pour une démonstration, l'application qui tourne sur ce PC peut être ouverte depuis un téléphone, en HTTPS, avec un lien Cloudflare gratuit et temporaire. Installer une fois : `winget install --id Cloudflare.cloudflared`.
+
+1. Lancer les écrans avec, avant `npm.cmd start` : `$env:DANGEROUSLY_DISABLE_HOST_CHECK = "true"` (sinon l'écran refuse le lien).
+2. Dans un autre terminal : `cloudflared tunnel --url http://localhost:3000`, puis ouvrir le lien `https://….trycloudflare.com` affiché.
+
+Le lien marche tant que le PC reste allumé et que ce terminal reste ouvert ; il change à chaque relance. Le fermer après la démonstration : toute personne qui a le lien voit la page de connexion.
+
+## 9. Sauvegarde et restauration
 
 ```powershell
 & "C:\Program Files\PostgreSQL\16\bin\pg_dump.exe" -U postgres -F c -f "omc_2026-12-13.dump" omc_integ
