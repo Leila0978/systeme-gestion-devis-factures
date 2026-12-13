@@ -34,12 +34,11 @@ $psql = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
 & $psql -U postgres -d omc_integ -f b2_05_regles_metier.sql
 & $psql -U postgres -d omc_integ -f 10_tva_etat.sql
 & $psql -U postgres -d omc_integ -f consultations_comptables.sql
-& $psql -U postgres -d omc_integ -c "DROP TABLE transmission_peppol;"
 & $psql -U postgres -d omc_integ -f migrations/etape5_peppol.sql
 & $psql -U postgres -d omc_integ -f test/etape5_donnees_demo.sql
 ```
 
-Aucune ligne ne doit afficher le mot `ERROR`. La ligne `DROP TABLE` est provisoire : les parties 2 et 5 définissent chacune une table `transmission_peppol`, et c'est celle de la partie 5 que le code utilise.
+Aucune ligne ne doit afficher le mot `ERROR`.
 
 ## 3. Paramètres
 

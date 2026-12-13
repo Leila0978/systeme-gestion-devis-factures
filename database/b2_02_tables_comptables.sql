@@ -155,25 +155,7 @@ CREATE TABLE ligne_ecriture (
   CONSTRAINT fk_ligne_ecriture FOREIGN KEY (id_ecriture) REFERENCES ecriture(id_ecriture) ON DELETE CASCADE,
   CONSTRAINT fk_ligne_compte FOREIGN KEY (id_compte) REFERENCES compte_comptable(id_compte)
 );
-CREATE TABLE transmission_peppol (
-  id_transmission SERIAL,
-  type_document VARCHAR(15) NOT NULL,
-  identifiant_destinataire VARCHAR(30) NOT NULL,
-  statut VARCHAR(15) NOT NULL DEFAULT 'en_attente',
-  reference_plateforme VARCHAR(100),
-  message_erreur TEXT,
-  nb_tentatives INTEGER NOT NULL DEFAULT 0,
-  date_envoi TIMESTAMP,
-  date_statut TIMESTAMP,
-  id_facture INTEGER NOT NULL,
-  id_utilisateur INTEGER NOT NULL,
-  CONSTRAINT pk_transmission PRIMARY KEY (id_transmission),
-  CONSTRAINT ck_transmission_statut CHECK (statut IN ('en_attente','envoye','accepte','rejete','erreur')),
-  CONSTRAINT fk_transmission_facture FOREIGN KEY (id_facture) REFERENCES facture(id_facture),
-  CONSTRAINT fk_transmission_utilisateur FOREIGN KEY (id_utilisateur) REFERENCES utilisateur(id_utilisateur)
-);
-CREATE UNIQUE INDEX ux_transmission_reussie ON transmission_peppol (id_facture)
-  WHERE statut IN ('envoye','accepte');
+-- transmission_peppol : créée uniquement par migrations/etape5_peppol.sql (partie 5).
 -- Si B.1 a déjà créé journal_audit, il est conservé tel quel (colonnes à comparer).
 CREATE TABLE IF NOT EXISTS journal_audit (
   id_audit SERIAL,
