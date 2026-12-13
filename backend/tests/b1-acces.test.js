@@ -43,9 +43,11 @@ beforeAll(async () => {
   // deux clients, chacun avec une demande de devis
   CL1 = (await inscrireClient('Camille')).token;
   CL2 = (await inscrireClient('Dylan')).token;
-  devisCL1 = (await request(app).post('/api/devis').set(bearer(CL1)).send({ montant_ht: 1000, montant_tva: 60, montant_ttc: 1060, taux_tva: 6, notes: 'Demande Camille' })).body.data.id_devis;
+  devisCL1 = (await request(app).post('/api/devis').set(bearer(CL1)).send({ notes: 'Demande Camille', lignes: [{ description_personnalisee: 'Panneau', quantite: 1, prix_unitaire: 1000 }] })).body.data.id_devis;
   devisCL2 = (await request(app).post('/api/devis').set(bearer(CL2)).send({ montant_ht: 500, montant_tva: 105, montant_ttc: 605, notes: 'Demande Dylan' })).body.data.id_devis;
   // une facture (conversion par l'admin) pour les tests PEPPOL
+  // Depuis l'étape 4, seul un devis avec au moins une ligne et accepté devient une facture
+  await request(app).patch(`/api/devis/${devisCL1}/statut`).set(bearer(ADM)).send({ statut: 'accepte' });
   factureId = (await request(app).post(`/api/devis/${devisCL1}/convertir-facture`).set(bearer(ADM))).body.data.id_facture;
 });
 
