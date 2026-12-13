@@ -1,8 +1,8 @@
 const express = require('express');
 const router = express.Router();
-const { protect, authorize } = require('../middleware/auth.middleware');
+const { autoriser } = require('../permissions/autoriser');
 
-router.get('/', protect, async (req, res) => {
+router.get('/', autoriser('factures', 'L'), async (req, res) => {
   res.json({ success: true, data: [], message: 'Paiements endpoint' });
 });
 

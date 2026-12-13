@@ -1,9 +1,13 @@
 const { Facture, Client, Devis, LigneDevis } = require('../models');
 const PDFDocument = require('pdfkit');
+const { filtreClient, refusAutreClient } = require('../permissions/proprietaire');
 
 exports.getAllFactures = async (req, res) => {
   try {
+    // Client : seulement SES factures (filtre dans la requête à la base)
+    const idClient = await filtreClient(req.user, 'factures');
     const factures = await Facture.findAll({
+      where: idClient === null ? {} : { id_client: idClient },
       include: [{ model: Client }],
       order: [['date_emission', 'DESC']]
     });
@@ -24,6 +28,8 @@ exports.generatePDF = async (req, res) => {
     if (!facture) {
       return res.status(404).json({ success: false, message: 'Facture non trouvée' });
     }
+    const idClient = await filtreClient(req.user, 'factures');
+    if (idClient !== null && facture.id_client !== idClient) return refusAutreClient(res);
 
     // Récupérer les lignes du devis associé
     let lignes = [];

@@ -1,0 +1,194 @@
+{
+  "date": "2026-12-09T22:46:50.685Z",
+  "resultats": [
+    {
+      "id": "B.1.1-1",
+      "titre": "Le super-admin crée un compte Comptable",
+      "attendu": 201,
+      "obtenu": 201,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "B.1.1-2",
+      "titre": "Le nouveau comptable se connecte et reçoit le rôle Comptable",
+      "attendu": "comptable",
+      "obtenu": "comptable",
+      "resultat": "Réussi"
+    },
+    {
+      "id": "B.1.1-3",
+      "titre": "Le super-admin change le rôle (Comptable → Admin)",
+      "attendu": 200,
+      "obtenu": 200,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "B.1.1-4",
+      "titre": "Le changement de rôle est écrit dans le journal d'audit",
+      "attendu": "comptable → admin",
+      "obtenu": "comptable → admin",
+      "resultat": "Réussi"
+    },
+    {
+      "id": "B.1.1-5",
+      "titre": "L'admin ne peut pas créer de compte",
+      "attendu": 403,
+      "obtenu": 403,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "B.1.1-6",
+      "titre": "L'inscription publique crée toujours un client (même si on envoie role=admin)",
+      "attendu": "client",
+      "obtenu": "client",
+      "resultat": "Réussi"
+    },
+    {
+      "id": "B.1.1-7",
+      "titre": "Un rôle inconnu est refusé",
+      "attendu": 400,
+      "obtenu": 400,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "B.1.2-1",
+      "titre": "Le comptable lit les devis",
+      "attendu": 200,
+      "obtenu": 200,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "B.1.2-2",
+      "titre": "Le comptable lit les factures",
+      "attendu": 200,
+      "obtenu": 200,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "B.1.2-3",
+      "titre": "Le client crée une demande de devis",
+      "attendu": 201,
+      "obtenu": 201,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "B.1.2-4",
+      "titre": "Le client ne reçoit que ses propres devis",
+      "attendu": true,
+      "obtenu": true,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "B.1.2-5",
+      "titre": "L'admin lit la liste des comptes",
+      "attendu": 200,
+      "obtenu": 200,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "B.1.2-6",
+      "titre": "Le comptable voit les clients sans téléphone, e-mail ni notes",
+      "attendu": true,
+      "obtenu": true,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "B.1.2-7",
+      "titre": "L'écran reçoit les bons droits du comptable",
+      "attendu": "devis:L etats:L ecritures:CLV",
+      "obtenu": "devis:L etats:L ecritures:CLV",
+      "resultat": "Réussi"
+    },
+    {
+      "id": "TC-07a",
+      "titre": "Comptable crée un devis",
+      "attendu": 403,
+      "obtenu": 403,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "TC-07b",
+      "titre": "Comptable modifie un devis",
+      "attendu": 403,
+      "obtenu": 403,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "TC-07c",
+      "titre": "Comptable crée un compte utilisateur",
+      "attendu": 403,
+      "obtenu": 403,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "TC-07d",
+      "titre": "Comptable lit le journal d'audit",
+      "attendu": 403,
+      "obtenu": 403,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "TC-07e",
+      "titre": "Comptable envoie une facture par PEPPOL",
+      "attendu": 403,
+      "obtenu": 403,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "TC-07f",
+      "titre": "Client lit la liste des comptes",
+      "attendu": 403,
+      "obtenu": 403,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "TC-07g",
+      "titre": "Client envoie une facture par PEPPOL",
+      "attendu": 403,
+      "obtenu": 403,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "TC-07h",
+      "titre": "Client télécharge le XML PEPPOL",
+      "attendu": 403,
+      "obtenu": 403,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "TC-07i",
+      "titre": "Client ouvre le devis d'un autre client",
+      "attendu": 403,
+      "obtenu": 403,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "TC-07j",
+      "titre": "Admin lit le journal d'audit",
+      "attendu": 403,
+      "obtenu": 403,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "TC-14a",
+      "titre": "Jeton expiré → 401 « Session expirée »",
+      "attendu": "401 JETON_EXPIRE",
+      "obtenu": "401 JETON_EXPIRE",
+      "resultat": "Réussi"
+    },
+    {
+      "id": "TC-14b",
+      "titre": "Aucun jeton → 401",
+      "attendu": 401,
+      "obtenu": 401,
+      "resultat": "Réussi"
+    },
+    {
+      "id": "TC-14c",
+      "titre": "Jeton falsifié (mauvaise signature) → 401",
+      "attendu": 401,
+      "obtenu": 401,
+      "resultat": "Réussi"
+    }
+  ]
+}

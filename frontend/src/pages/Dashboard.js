@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { peut, LIBELLES_ROLES, deconnecter } from '../permissions/droits';
 
 const Dashboard = () => {
   const [stats, setStats] = useState({ devis: 0, factures: 0, montant: 0, clients: 0, collaborateurs: 0 });
@@ -7,7 +8,11 @@ const Dashboard = () => {
   const [profileData, setProfileData] = useState({});
   const user = JSON.parse(localStorage.getItem('user') || '{}');
   const token = localStorage.getItem('token');
-  const isAdmin = user.role === 'admin';
+  // Étape 3 (B.1) : quatre rôles. Les droits viennent de la matrice (via le serveur).
+  const isAdmin = ['admin', 'super_admin'].includes(user.role);
+  const estComptable = user.role === 'comptable';
+  const estClient = user.role === 'client';
+  const estInterne = !estClient;
 
   useEffect(() => {
     if (token) fetchStats();
@@ -30,22 +35,24 @@ const Dashboard = () => {
       const facturesRes = await axios.get('/api/factures', config);
       let facturesData = facturesRes.data.data || [];
       
-      if (!isAdmin) {
+      if (estClient) {
         devisData = devisData.filter(d => d.Client?.email === user.email);
         facturesData = facturesData.filter(f => f.Client?.email === user.email);
       }
       
       let clientsCount = 0;
       let collaborateursCount = 0;
-      if (isAdmin) {
+      if (estInterne) {
         try {
           const clientsRes = await axios.get('/api/clients', config);
           clientsCount = clientsRes.data.data?.length || 0;
         } catch (e) { }
-        try {
-          const usersRes = await axios.get('/api/utilisateurs', config);
-          collaborateursCount = (usersRes.data.data || []).filter(u => u.role === 'admin').length;
-        } catch (e) { }
+        if (peut('utilisateurs', 'L')) {
+          try {
+            const usersRes = await axios.get('/api/utilisateurs', config);
+            collaborateursCount = (usersRes.data.data || []).filter(u => u.role !== 'client').length;
+          } catch (e) { }
+        }
       }
       
       setStats({
@@ -91,11 +98,7 @@ const Dashboard = () => {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    window.location.href = '/login';
-  };
+  const handleLogout = () => deconnecter();
 
   return (
     <div style={{ minHeight: '100vh', background: '#f5f7fb' }}>
@@ -120,19 +123,19 @@ const Dashboard = () => {
         {/* Bienvenue */}
         <div style={{ background: 'white', padding: '20px', borderRadius: '12px', marginBottom: '20px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
           <h2 style={{ margin: 0 }}>
-            {isAdmin ? '🔧 Tableau de bord Admin' : '👤 Mon Espace Client'}
+            {estClient ? '👤 Mon Espace Client' : estComptable ? '📒 Espace Comptable' : `🔧 Tableau de bord ${LIBELLES_ROLES[user.role]}`}
           </h2>
           <p style={{ margin: '5px 0 0 0', color: '#666' }}>
             Bienvenue, {user.prenom} {user.nom} 
             <span style={{ 
               marginLeft: '10px', 
               padding: '3px 10px', 
-              background: isAdmin ? '#667eea' : '#4caf50', 
+              background: estClient ? '#4caf50' : estComptable ? '#673ab7' : '#667eea', 
               color: 'white', 
               borderRadius: '20px', 
               fontSize: '12px' 
             }}>
-              {isAdmin ? 'Admin' : 'Client'}
+              {LIBELLES_ROLES[user.role] || user.role}
             </span>
           </p>
         </div>
@@ -140,7 +143,7 @@ const Dashboard = () => {
         {/* Stats Cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '30px' }}>
           
-          {isAdmin && (
+          {estInterne && (
             <>
               <div style={{ background: 'white', padding: '25px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
@@ -152,7 +155,7 @@ const Dashboard = () => {
                 </div>
               </div>
 
-              <div style={{ background: 'white', padding: '25px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+              {peut('utilisateurs', 'L') && <div style={{ background: 'white', padding: '25px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
                   <div style={{ width: '50px', height: '50px', background: '#e8eaf6', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px' }}>👔</div>
                   <div>
@@ -160,7 +163,7 @@ const Dashboard = () => {
                     <p style={{ margin: '5px 0 0 0', fontSize: '28px', fontWeight: 'bold' }}>{stats.collaborateurs}</p>
                   </div>
                 </div>
-              </div>
+              </div>}
             </>
           )}
 
@@ -168,7 +171,7 @@ const Dashboard = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
               <div style={{ width: '50px', height: '50px', background: '#e3f2fd', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px' }}>📄</div>
               <div>
-                <p style={{ margin: 0, color: '#666', fontSize: '14px' }}>{isAdmin ? 'DEMANDES DE DEVIS' : 'MES DEMANDES'}</p>
+                <p style={{ margin: 0, color: '#666', fontSize: '14px' }}>{estInterne ? 'DEMANDES DE DEVIS' : 'MES DEMANDES'}</p>
                 <p style={{ margin: '5px 0 0 0', fontSize: '28px', fontWeight: 'bold' }}>{stats.devis}</p>
               </div>
             </div>
@@ -178,7 +181,7 @@ const Dashboard = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
               <div style={{ width: '50px', height: '50px', background: '#e8f5e9', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px' }}>🧾</div>
               <div>
-                <p style={{ margin: 0, color: '#666', fontSize: '14px' }}>{isAdmin ? 'FACTURES' : 'MES FACTURES'}</p>
+                <p style={{ margin: 0, color: '#666', fontSize: '14px' }}>{estInterne ? 'FACTURES' : 'MES FACTURES'}</p>
                 <p style={{ margin: '5px 0 0 0', fontSize: '28px', fontWeight: 'bold' }}>{stats.factures}</p>
               </div>
             </div>
@@ -188,7 +191,7 @@ const Dashboard = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
               <div style={{ width: '50px', height: '50px', background: '#fff3e0', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px' }}>💶</div>
               <div>
-                <p style={{ margin: 0, color: '#666', fontSize: '14px' }}>{isAdmin ? 'MONTANT TOTAL DÛ' : 'MON MONTANT DÛ'}</p>
+                <p style={{ margin: 0, color: '#666', fontSize: '14px' }}>{estInterne ? 'MONTANT TOTAL DÛ' : 'MON MONTANT DÛ'}</p>
                 <p style={{ margin: '5px 0 0 0', fontSize: '28px', fontWeight: 'bold' }}>{stats.montant.toFixed(2)} €</p>
               </div>
             </div>
@@ -201,6 +204,20 @@ const Dashboard = () => {
           
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '15px' }}>
             
+            {peut('utilisateurs', 'L') && (
+              <a href="/comptes" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#fff8e1', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #ffb300' }}>
+                <span style={{ fontSize: '24px' }}>🔐</span>
+                <span style={{ fontWeight: '500' }}>Comptes et rôles</span>
+              </a>
+            )}
+
+            {estComptable && (
+              <a href="/clients" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#fce4ec', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #e91e63' }}>
+                <span style={{ fontSize: '24px' }}>👥</span>
+                <span style={{ fontWeight: '500' }}>Clients (lecture)</span>
+              </a>
+            )}
+
             {isAdmin ? (
               <>
                 <a href="/clients" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#fce4ec', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #e91e63' }}>
@@ -216,7 +233,7 @@ const Dashboard = () => {
                   <span style={{ fontWeight: '500' }}>Traiter les demandes</span>
                 </a>
               </>
-            ) : (
+            ) : estClient && (
               <>
                 <a href="/devis" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#e3f2fd', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #2196f3' }}>
                   <span style={{ fontSize: '24px' }}>➕</span>
@@ -231,20 +248,26 @@ const Dashboard = () => {
 
             <a href="/devis" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#f5f7fb', borderRadius: '10px', textDecoration: 'none', color: '#333' }}>
               <span style={{ fontSize: '24px' }}>📋</span>
-              <span style={{ fontWeight: '500' }}>{isAdmin ? 'Tous les devis' : 'Mes demandes'}</span>
+              <span style={{ fontWeight: '500' }}>{estInterne ? 'Tous les devis' : 'Mes demandes'}</span>
             </a>
 
             <a href="/factures" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#f5f7fb', borderRadius: '10px', textDecoration: 'none', color: '#333' }}>
               <span style={{ fontSize: '24px' }}>🧾</span>
-              <span style={{ fontWeight: '500' }}>{isAdmin ? 'Toutes les factures' : 'Mes factures'}</span>
+              <span style={{ fontWeight: '500' }}>{estInterne ? 'Toutes les factures' : 'Mes factures'}</span>
             </a>
+            {peut('etats', 'L') && (
+  <a href="/tva" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#ede7f6', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #673ab7' }}>
+    <span style={{ fontSize: '24px' }}>📊</span>
+    <span style={{ fontWeight: '500' }}>État de TVA</span>
+  </a>
+)}
 
             <a href="/produits" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#e8f5e9', borderRadius: '10px', textDecoration: 'none', color: '#333', border: '2px solid #4caf50' }}>
               <span style={{ fontSize: '24px' }}>☀️</span>
               <span style={{ fontWeight: '500' }}>Nos Produits Solaires</span>
             </a>
 
-            {!isAdmin && (
+            {estClient && (
               <button onClick={handleDeleteAccount} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: '#ffebee', borderRadius: '10px', textDecoration: 'none', color: '#c62828', border: '2px solid #e53935', cursor: 'pointer', width: '100%' }}>
                 <span style={{ fontSize: '24px' }}>🗑️</span>
                 <span style={{ fontWeight: '500' }}>Supprimer mon compte</span>
