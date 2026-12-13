@@ -1,172 +1,102 @@
-# Système de Gestion OMC - Devis et Factures
+# OMC – Anneessens & Co : devis, factures et module comptable
 
-## 📋 Description
+Application de gestion pour une entreprise de panneaux solaires : clients, devis, factures, envoi des factures (PDF par e-mail, PEPPOL), comptabilité (journaux, grand livre, balance, bilan) et état de TVA. Chaque utilisateur (super-admin, admin, comptable, client) n'accède qu'aux fonctions de son rôle.
 
-Système de gestion complet pour les opérations internes d'une entreprise spécialisée dans les prestations de service. L'application permet la gestion des clients, prestations, devis, factures, paiements et notifications.
+**Architecture trois tiers :** écrans React (navigateur, aussi sur téléphone) → serveur Node.js / Express (l'API : droits et règles) → base PostgreSQL. Le serveur parle aussi à deux services extérieurs : le service e-mail et la plateforme PEPPOL de test.
 
-## 🏗️ Architecture
+Ce guide a été suivi et vérifié le 10/12/2026 sur un ordinateur Windows neuf.
 
-Le projet suit une architecture en 3 couches :
+## 1. Prérequis
 
-1. **Couche Présentation** - Interface OMC (Frontend)
-2. **Couche Métier** - Serveur applicatif / Services (Backend)
-3. **Couche Données** - Base de données PostgreSQL
+- Windows avec PowerShell
+- Node.js (version LTS), PostgreSQL 16 et Git
 
-### Intégration externe
-- **API PEPPOL** : Plateforme d'envoi de factures B2B
-
-## 🗂️ Structure du projet
-
-```
-omc-project/
-├── docs/                    # Documentation complète
-│   ├── mcd/                 # Modèle Conceptuel de Données
-│   ├── mld/                 # Modèle Logique de Données
-│   ├── architecture/        # Diagrammes d'architecture
-│   └── uml/                 # Diagrammes UML
-├── backend/                 # Serveur Node.js/Express
-│   ├── src/
-│   │   ├── controllers/     # Contrôleurs
-│   │   ├── services/        # Logique métier
-│   │   ├── models/          # Modèles de données
-│   │   ├── routes/          # Routes API
-│   │   ├── middleware/      # Middlewares
-│   │   ├── config/          # Configuration
-│   │   └── utils/           # Utilitaires
-│   └── tests/               # Tests unitaires et d'intégration
-├── frontend/                # Interface utilisateur
-│   ├── public/              # Fichiers statiques
-│   └── src/
-│       ├── components/      # Composants réutilisables
-│       ├── pages/           # Pages/Écrans
-│       ├── services/        # Services API
-│       ├── styles/          # Styles CSS
-│       └── utils/           # Utilitaires frontend
-├── database/                # Scripts de base de données
-│   ├── migrations/          # Migrations
-│   └── seeds/               # Données de test
-└── scripts/                 # Scripts utilitaires
+```powershell
+git clone https://github.com/Leila0978/systeme-gestion-devis-factures.git
+cd systeme-gestion-devis-factures
 ```
 
-## 🚀 Démarrage rapide
+## 2. Préparer la base
 
-### Prérequis
+Dans un terminal, depuis le dossier du projet. Remplacer `…` par le mot de passe PostgreSQL.
 
-- Node.js >= 18.x
-- PostgreSQL >= 14.x
-- npm ou yarn
-
-### Installation
-
-1. Cloner le projet :
-```bash
-git clone <url-du-repo>
-cd omc-project
+```powershell
+cd database
+$env:PGCLIENTENCODING = "UTF8"
+$env:PGPASSWORD = "…"
+$psql = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
+& $psql -U postgres -c "CREATE DATABASE omc_integ;"
+& $psql -U postgres -d omc_integ -f schema.sql
+& $psql -U postgres -d omc_integ -f migrations/b1_roles_comptable.sql
+& $psql -U postgres -d omc_integ -f b2_02_tables_comptables.sql
+& $psql -U postgres -d omc_integ -f b2_03_reference.sql
+& $psql -U postgres -d omc_integ -f b2_04_evolution_existant.sql
+& $psql -U postgres -d omc_integ -f b2_05_regles_metier.sql
+& $psql -U postgres -d omc_integ -f 10_tva_etat.sql
+& $psql -U postgres -d omc_integ -f consultations_comptables.sql
+& $psql -U postgres -d omc_integ -c "DROP TABLE transmission_peppol;"
+& $psql -U postgres -d omc_integ -f migrations/etape5_peppol.sql
+& $psql -U postgres -d omc_integ -f test/etape5_donnees_demo.sql
 ```
 
-2. Installer les dépendances backend :
-```bash
-cd backend
-npm install
+Aucune ligne ne doit afficher le mot `ERROR`. La ligne `DROP TABLE` est provisoire : les parties 2 et 5 définissent chacune une table `transmission_peppol`, et c'est celle de la partie 5 que le code utilise.
+
+## 3. Paramètres
+
+Copier `backend\.env.example` en `backend\.env`, puis y mettre :
+
+- `DB_NAME=omc_integ`, `DB_USER=postgres` et `DB_PASSWORD` (le mot de passe PostgreSQL) ;
+- `JWT_SECRET` : un texte secret de votre choix (il signe le jeton de connexion) ;
+- `PEPPOL_API_URL=http://localhost:4000`, `PEPPOL_API_KEY=cle-de-test` et `PEPPOL_TIMEOUT_MS=30000`.
+
+Enregistrer le fichier. Il ne doit jamais être envoyé sur GitHub (il est dans `.gitignore`).
+
+## 4. Lancer, dans cet ordre
+
+Un terminal pour chacun, à laisser ouvert. Sous Windows, écrire `npm.cmd` et non `npm`.
+
+| Ordre | Commandes | Message attendu |
+|---|---|---|
+| 1. Plateforme PEPPOL simulée | `cd backend` puis `npm.cmd install` puis `npm.cmd run peppol:simu` | « Plateforme PEPPOL simulée prête » (port 4000) |
+| 2. Serveur | `cd backend` puis `npm.cmd start` | « Serveur OMC démarré », port 5000, « PEPPOL : Activé » |
+| 3. Écrans | `cd frontend` puis `npm.cmd install` puis `npm.cmd start` | Le navigateur s'ouvre sur http://localhost:3000 |
+
+## 5. Comptes de test
+
+| Rôle | E-mail | Mot de passe |
+|---|---|---|
+| Super-admin | superadmin@omc.be | SuperAdmin123! |
+| Admin | admin@omc.be | admin123 |
+| Comptable | comptable@omc.be | Comptable123! |
+| Client | jean.dupont@example.com | client123 |
+
+Contrôle : connecté en admin, le tableau de bord affiche 5 clients et 7 factures de démonstration.
+
+## 6. Tests automatiques
+
+Depuis le dossier `backend` :
+
+```powershell
+npm.cmd run test:b1       # rôles et droits (partie 1)
+npm.cmd run test:peppol   # PEPPOL (partie 5) ; psql doit être dans le PATH
+npx jest tests/tva.unit.test.js   # calculs de TVA (partie 3)
 ```
 
-3. Installer les dépendances frontend :
-```bash
-cd ../frontend
-npm install
+## 7. En cas de problème
+
+| Message ou symptôme | Cause | Solution |
+|---|---|---|
+| « password authentication failed » | Mot de passe PostgreSQL faux | Corriger `$env:PGPASSWORD` ou `DB_PASSWORD` |
+| « port 5000 already in use » | Un ancien serveur tourne encore | Fermer son terminal, puis relancer |
+| Le tableau de bord montre 0 facture | Le serveur lit une autre base | Vérifier `DB_NAME=omc_integ`, enregistrer `.env`, relancer le serveur |
+| « npm.ps1 ne peut pas être chargé » | PowerShell bloque les scripts | Écrire `npm.cmd` au lieu de `npm` |
+
+## 8. Sauvegarde et restauration
+
+```powershell
+& "C:\Program Files\PostgreSQL\16\bin\pg_dump.exe" -U postgres -F c -f "omc_2026-12-13.dump" omc_integ
+& "C:\Program Files\PostgreSQL\16\bin\psql.exe" -U postgres -c "CREATE DATABASE omc_restaure;"
+& "C:\Program Files\PostgreSQL\16\bin\pg_restore.exe" -U postgres -d omc_restaure "omc_2026-12-13.dump"
 ```
 
-4. Configurer la base de données :
-```bash
-# Créer la base de données PostgreSQL
-createdb omc_db
-
-# Exécuter les migrations
-cd ../database
-psql omc_db < migrations/001_initial_schema.sql
-```
-
-5. Configurer les variables d'environnement :
-```bash
-# Backend
-cp backend/.env.example backend/.env
-# Éditer backend/.env avec vos paramètres
-
-# Frontend
-cp frontend/.env.example frontend/.env
-# Éditer frontend/.env avec vos paramètres
-```
-
-### Lancement
-
-1. Démarrer le backend :
-```bash
-cd backend
-npm run dev
-```
-
-2. Démarrer le frontend (dans un autre terminal) :
-```bash
-cd frontend
-npm start
-```
-
-3. Accéder à l'application : `http://localhost:3000`
-
-## 📚 Documentation
-
-- [Exigences fonctionnelles](docs/EXIGENCES.md)
-- [Architecture système](docs/architecture/ARCHITECTURE.md)
-- [Modèle Conceptuel de Données](docs/mcd/MCD.md)
-- [Modèle Logique de Données](docs/mld/MLD.md)
-- [Diagrammes UML](docs/uml/README.md)
-- [Guide API](docs/API.md)
-
-## 🧪 Tests
-
-```bash
-# Tests backend
-cd backend
-npm test
-
-# Tests avec couverture
-npm run test:coverage
-```
-
-## 🔒 Sécurité
-
-- Authentification JWT
-- Hachage bcrypt des mots de passe
-- Protection CORS
-- Validation des entrées
-- Gestion des rôles et permissions
-
-## 📦 Technologies utilisées
-
-### Backend
-- Node.js + Express
-- PostgreSQL
-- Sequelize ORM
-- JWT pour l'authentification
-- bcrypt pour le hachage
-
-### Frontend
-- React.js
-- Axios pour les appels API
-- CSS moderne
-
-## 🤝 Contribution
-
-Les contributions sont les bienvenues ! Consultez [CONTRIBUTING.md](CONTRIBUTING.md) pour plus de détails.
-
-## 📝 Licence
-
-Ce projet est sous licence MIT. Voir le fichier [LICENSE](LICENSE) pour plus de détails.
-
-## 👥 Équipe
-
-Développé dans le cadre d'un projet académique.
-
-## 📞 Support
-
-Pour toute question ou problème, ouvrez une issue sur le dépôt GitHub.
+Garder les fichiers de sauvegarde hors du serveur.
