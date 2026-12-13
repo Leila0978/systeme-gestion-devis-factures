@@ -28,23 +28,10 @@ function Collaborateurs() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--fond)' }}>
-      <div style={{ background: 'var(--grad-entete)', padding: '20px', color: 'white' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-            <div style={{ fontSize: '40px' }}>☀️</div>
-            <div>
-              <h1 style={{ margin: 0, fontSize: '24px' }}>Anneessens & Co</h1>
-              <p style={{ margin: 0, fontSize: '12px', opacity: 0.9 }}>Solutions Panneaux Solaires</p>
-            </div>
-          </div>
-          <button onClick={() => window.location.href = '/dashboard'} style={{ padding: '10px 20px', background: 'rgba(255,255,255,0.2)', color: 'white', border: '1px solid rgba(255,255,255,0.3)', borderRadius: '8px', cursor: 'pointer' }}>
-            ← Retour au Dashboard
-          </button>
-        </div>
-      </div>
+      
 
       <div style={styles.container}>
-        <h1 style={styles.title}>👔 Mes Collaborateurs (Administrateurs)</h1>
+        <h1 style={styles.title}>Collaborateurs</h1>
         <p style={styles.subtitle}>{collaborateurs.length} collaborateur(s) enregistré(s)</p>
 
         {collaborateurs.length === 0 ? (
@@ -79,7 +66,7 @@ function Collaborateurs() {
 
 const styles = {
   container: { padding: '20px', maxWidth: '1200px', margin: '0 auto' },
-  title: { color: 'var(--bleu)', marginBottom: '5px' },
+  title: { color: 'var(--marine)', marginBottom: '5px' },
   subtitle: { color: '#666', marginBottom: '30px' },
   loading: { textAlign: 'center', padding: '50px', fontSize: '18px' },
   empty: { textAlign: 'center', padding: '50px', color: '#999', fontSize: '18px', background: 'white', borderRadius: '12px' },

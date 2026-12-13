@@ -67,7 +67,7 @@ function Clients() {
 
   return (
     <div style={styles.container}>
-      <h1 style={styles.title}>👥 Gestion des Clients</h1>
+      <h1 style={styles.title}>Clients</h1>
       <p style={styles.subtitle}>{clients.length} client(s) enregistré(s)</p>
 
       {clients.length === 0 ? (
@@ -165,7 +165,7 @@ function Clients() {
 
 const styles = {
   container: { padding: '20px', maxWidth: '1200px', margin: '0 auto' },
-  title: { color: 'var(--bleu)', marginBottom: '5px' },
+  title: { color: 'var(--marine)', marginBottom: '5px' },
   subtitle: { color: '#666', marginBottom: '30px' },
   loading: { textAlign: 'center', padding: '50px', fontSize: '18px' },
   empty: { textAlign: 'center', padding: '50px', color: '#999', fontSize: '18px' },

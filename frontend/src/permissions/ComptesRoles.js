@@ -64,11 +64,9 @@ const ComptesRoles = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--fond)' }}>
-      <div style={{ background: 'var(--grad-entete)', padding: '20px', color: 'white' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h1 style={{ margin: 0, fontSize: '24px' }}>🔐 Comptes et rôles</h1>
-          <button onClick={() => { window.location.href = '/dashboard'; }} style={S.retour}>← Retour au Dashboard</button>
-        </div>
+      <div className="entete-page">
+        <h1>Comptes et rôles</h1>
+        <p>Qui peut faire quoi dans l'application</p>
       </div>
 
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px' }}>

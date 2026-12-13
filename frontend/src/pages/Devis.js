@@ -213,23 +213,14 @@ const Devis = () => {
         </div>
       )}
 
-      <div style={{ background: 'var(--grad-entete)', padding: '20px', color: 'white' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-          <div>
-            <h1 style={{ margin: 0, fontSize: '24px' }}>{isAdmin ? '📄 Gestion des Devis' : '📄 Mes Demandes de Devis'}</h1>
-            <p style={{ margin: '5px 0 0 0', opacity: 0.9 }}>{devis.length} devis au total</p>
-          </div>
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <button onClick={() => window.location.href = '/dashboard'} style={{ padding: '10px 20px', background: 'rgba(255,255,255,0.2)', color: 'white', border: '1px solid rgba(255,255,255,0.3)', borderRadius: '8px', cursor: 'pointer' }}>
-              ← Retour
-            </button>
-            {!isAdmin && (
-              <button onClick={() => setShowForm(true)} style={{ padding: '12px 25px', background: 'white', color: 'var(--bleu)', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', fontSize: '14px' }}>
-                + Nouvelle Demande
-              </button>
-            )}
-          </div>
+      <div className="entete-page entete-avec-actions">
+        <div>
+          <h1>{isAdmin ? 'Devis' : 'Mes demandes de devis'}</h1>
+          <p>{devis.length} devis au total</p>
         </div>
+        {!isAdmin && (
+          <button className="bouton" onClick={() => setShowForm(true)}>+ Nouvelle demande</button>
+        )}
       </div>
 
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px' }}>

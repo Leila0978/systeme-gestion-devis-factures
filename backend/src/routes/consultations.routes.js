@@ -24,4 +24,9 @@ router.get('/bilan',
     controller.getBilan
 );
 
+// Étape 4 : écrans comptables
+router.get('/exercices', autoriser('etats', 'L'), controller.getExercices);
+router.get('/journaux', autoriser('etats', 'L'), controller.getJournaux);
+router.get('/etats', autoriser('etats', 'L'), controller.getEtats);
+
 module.exports = router;

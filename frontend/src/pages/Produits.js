@@ -13,19 +13,9 @@ const Produits = () => {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--fond)' }}>
       {/* Header */}
-      <div style={{ background: 'var(--grad-entete)', padding: '20px', color: 'white' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-            <div style={{ fontSize: '40px' }}>☀️</div>
-            <div>
-              <h1 style={{ margin: 0, fontSize: '24px' }}>Anneessens & Co</h1>
-              <p style={{ margin: 0, fontSize: '12px', opacity: 0.9 }}>Solutions Panneaux Solaires</p>
-            </div>
-          </div>
-          <button onClick={() => window.location.href = '/dashboard'} style={{ padding: '10px 20px', background: 'rgba(255,255,255,0.2)', color: 'white', border: '1px solid rgba(255,255,255,0.3)', borderRadius: '8px', cursor: 'pointer' }}>
-            ← Retour
-          </button>
-        </div>
+      <div className="entete-page">
+        <h1>Nos produits solaires</h1>
+        <p>Catalogue indicatif : un devis peut aussi contenir des postes libres</p>
       </div>
 
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px' }}>

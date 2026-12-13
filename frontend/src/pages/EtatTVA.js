@@ -216,7 +216,7 @@ const s = {
   filtres: { display: 'flex', gap: '16px', alignItems: 'flex-end', flexWrap: 'wrap' },
   champ: { display: 'flex', flexDirection: 'column', fontSize: '13px', color: '#555', gap: '6px' },
   input: { padding: '9px 12px', border: '1px solid #ddd', borderRadius: '8px', fontSize: '14px', minWidth: '140px' },
-  bouton: { width: 'auto', padding: '10px 20px', background: 'var(--grad-entete)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 },
+  bouton: { width: 'auto', padding: '10px 20px', background: 'var(--bleu)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 },
   boutonSecondaire: { width: 'auto', padding: '10px 18px', background: 'white', color: 'var(--bleu)', border: '1px solid var(--bleu)', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 },
   erreur: { marginTop: '14px', background: '#ffebee', color: '#c62828', padding: '10px 14px', borderRadius: '8px' },
   info: { marginBottom: '14px', background: '#e8f5e9', color: '#2e7d32', padding: '10px 14px', borderRadius: '8px' },

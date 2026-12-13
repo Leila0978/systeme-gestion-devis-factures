@@ -312,11 +312,16 @@ END $$;
 CREATE FUNCTION fn_nouvelle_ecriture(p_journal TEXT, p_date DATE, p_libelle TEXT, p_user INTEGER,
   p_facture INTEGER DEFAULT NULL, p_achat INTEGER DEFAULT NULL, p_corrigee INTEGER DEFAULT NULL)
 RETURNS INTEGER LANGUAGE plpgsql AS $$
-DECLARE v_id INTEGER;
+DECLARE v_id INTEGER; v_prefixe TEXT := p_journal || '-' || to_char(p_date,'YYYY') || '-'; v_n INTEGER;
 BEGIN
+  -- Numéro continu par journal et par année (VEN-2026-000001, ACH-2026-000001…) :
+  -- le verrou fait passer l'une après l'autre deux écritures simultanées du même journal.
+  PERFORM pg_advisory_xact_lock(hashtext('ecriture-' || v_prefixe));
+  SELECT COALESCE(MAX(CAST(SUBSTRING(numero FROM '[0-9]+$') AS INTEGER)), 0) + 1 INTO v_n
+  FROM ecriture WHERE numero LIKE v_prefixe || '%';
   INSERT INTO ecriture (numero, date_ecriture, libelle, id_journal, id_periode, id_utilisateur,
                         id_facture, id_facture_achat, id_ecriture_corrigee)
-  VALUES (p_journal || '-' || to_char(p_date,'YYYY') || '-' || lpad(nextval('seq_numero_ecriture')::TEXT,6,'0'),
+  VALUES (v_prefixe || lpad(v_n::TEXT,6,'0'),
           p_date, p_libelle, (SELECT id_journal FROM journal WHERE code = p_journal),
           fn_periode(p_date), p_user, p_facture, p_achat, p_corrigee)
   RETURNING id_ecriture INTO v_id;

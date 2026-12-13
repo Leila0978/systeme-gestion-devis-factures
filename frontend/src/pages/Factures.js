@@ -117,201 +117,105 @@ const Factures = () => {
 
   // Libellé et couleur du bouton selon le statut de la transmission
   const STATUTS_PEPPOL = {
-    en_attente: { label: '⏳ En cours', bg: '#9e9e9e', bloque: true },
-    envoye: { label: '📨 Envoyée', bg: '#2196f3', bloque: true },
-    accepte: { label: '✅ Transmise', bg: '#4caf50', bloque: true },
-    rejete: { label: '⚠️ Rejetée — renvoyer', bg: '#f44336', bloque: false },
-    erreur: { label: '❌ Erreur — renvoyer', bg: '#9c27b0', bloque: false },
+    en_attente: { label: 'En cours', bg: '#9e9e9e', bloque: true },
+    envoye: { label: 'Envoyée', bg: '#2196f3', bloque: true },
+    accepte: { label: 'Transmise ✓', bg: '#4caf50', bloque: true },
+    rejete: { label: 'Rejetée — renvoyer', bg: '#f44336', bloque: false },
+    erreur: { label: 'Erreur — renvoyer', bg: '#9c27b0', bloque: false },
   };
-  const etatPeppol = (id) => STATUTS_PEPPOL[peppolStatus[id]?.statut] || { label: '📤 Envoyer', bg: '#ff9800', bloque: false };
+  const etatPeppol = (id) => STATUTS_PEPPOL[peppolStatus[id]?.statut] || { label: 'Envoyer', bg: '#ff9800', bloque: false };
 
-  const getStatutBadge = (statut) => {
+  const getStatutBadge = (f) => {
+    if (f.statut_document === 'brouillon') return <span className="badge neutre">Brouillon</span>;
+    if (f.type_document === 'note_credit') return <span className="badge info">Note de crédit</span>;
     const styles = {
-      non_payee: { bg: '#f44336', label: 'Non payée' },
-      partielle: { bg: '#ff9800', label: 'Partielle' },
-      payee: { bg: '#4caf50', label: 'Payée' },
-      en_retard: { bg: '#9c27b0', label: 'En retard' }
+      non_payee: { cls: 'attention', label: 'Non payée' },
+      partielle: { cls: 'attention', label: 'Partielle' },
+      payee: { cls: 'ok', label: 'Payée' },
+      en_retard: { cls: 'erreur', label: 'En retard' }
     };
-    const s = styles[statut] || styles.non_payee;
-    return <span style={{ background: s.bg, color: 'white', padding: '4px 12px', borderRadius: '20px', fontSize: '12px' }}>{s.label}</span>;
+    const st = styles[f.statut_paiement] || styles.non_payee;
+    return <span className={'badge ' + st.cls}>{st.label}</span>;
   };
+
+  // Documents émis d'abord (les plus récents en haut), brouillons PEPPOL ensuite
+  const triees = [...factures].sort((x, y) =>
+    ((x.statut_document === 'brouillon') - (y.statut_document === 'brouillon'))
+    || (new Date(y.date_emission) - new Date(x.date_emission)) || (y.id_facture - x.id_facture));
+  const dateFr = (d) => (d ? new Date(d).toLocaleDateString('fr-BE') : '—');
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--fond)' }}>
-      {/* Header */}
-      <div style={{ background: 'var(--grad-entete)', padding: '20px', color: 'white' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-            <div style={{ fontSize: '40px' }}>☀️</div>
-            <div>
-              <h1 style={{ margin: 0, fontSize: '24px' }}>Anneessens & Co</h1>
-              <p style={{ margin: 0, fontSize: '12px', opacity: 0.9 }}>Solutions Panneaux Solaires</p>
-            </div>
-          </div>
-          <button onClick={() => window.location.href = '/dashboard'} style={{ padding: '10px 20px', background: 'rgba(255,255,255,0.2)', color: 'white', border: '1px solid rgba(255,255,255,0.3)', borderRadius: '8px', cursor: 'pointer' }}>
-            ← Retour
-          </button>
+    <div>
+      <div className="entete-page entete-avec-actions">
+        <div>
+          <h1>{isAdmin ? 'Factures' : 'Mes factures'}</h1>
+          <p>{isAdmin ? 'Factures et notes de crédit · envoi PEPPOL (UBL 2.1, BIS 3.0)' : 'Téléchargez vos factures en PDF'}</p>
         </div>
       </div>
 
-      <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '20px' }}>
-        <div style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px' }}>
-          <div>
-            <h1 style={{ margin: 0 }}>{isAdmin ? '🧾 Toutes les Factures' : '🧾 Mes Factures'}</h1>
-            <p style={{ margin: '5px 0 0 0', color: '#666' }}>
-              {isAdmin ? 'Gestion et envoi PEPPOL des factures' : 'Téléchargez vos factures en PDF'}
-            </p>
-          </div>
-          {isAdmin && (
-            <div style={{ background: '#e3f2fd', padding: '10px 20px', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span style={{ fontSize: '24px' }}>🔗</span>
-              <div>
-                <div style={{ fontWeight: 'bold', color: '#1565c0' }}>PEPPOL Activé</div>
-                <div style={{ fontSize: '12px', color: '#666' }}>Réseau européen de facturation</div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Info PEPPOL pour admin */}
-        {isAdmin && (
-          <div style={{ background: 'var(--grad-entete)', padding: '20px', borderRadius: '12px', marginBottom: '20px', color: 'white' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '15px', flexWrap: 'wrap' }}>
-              <div style={{ fontSize: '40px' }}>🌐</div>
-              <div style={{ flex: 1 }}>
-                <h3 style={{ margin: '0 0 5px 0' }}>PEPPOL - Pan-European Public Procurement Online</h3>
-                <p style={{ margin: 0, opacity: 0.9, fontSize: '14px' }}>
-                  Envoyez vos factures au format UBL 2.1 via le réseau européen standardisé. 
-                  Compatible avec les administrations publiques et entreprises B2B.
-                </p>
-              </div>
-              <div style={{ textAlign: 'center', padding: '10px 20px', background: 'rgba(255,255,255,0.1)', borderRadius: '8px' }}>
-                <div style={{ fontSize: '12px', opacity: 0.8 }}>Format</div>
-                <div style={{ fontWeight: 'bold' }}>UBL 2.1</div>
-              </div>
-              <div style={{ textAlign: 'center', padding: '10px 20px', background: 'rgba(255,255,255,0.1)', borderRadius: '8px' }}>
-                <div style={{ fontSize: '12px', opacity: 0.8 }}>Norme</div>
-                <div style={{ fontWeight: 'bold' }}>BIS 3.0</div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <div style={{ background: 'white', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 2px 10px rgba(0,0,0,0.1)' }}>
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '900px' }}>
-              <thead>
-                <tr style={{ background: 'var(--bleu)', color: 'white' }}>
-                  <th style={{ padding: '15px', textAlign: 'left' }}>N° Facture</th>
-                  {isAdmin && <th style={{ padding: '15px', textAlign: 'left' }}>Client</th>}
-                  <th style={{ padding: '15px', textAlign: 'left' }}>Date</th>
-                  <th style={{ padding: '15px', textAlign: 'left' }}>Échéance</th>
-                  <th style={{ padding: '15px', textAlign: 'right' }}>Montant TVAC</th>
-                  <th style={{ padding: '15px', textAlign: 'center' }}>Statut</th>
-                  <th style={{ padding: '15px', textAlign: 'center' }}>Actions</th>
-                  {isAdmin && <th style={{ padding: '15px', textAlign: 'center' }}>PEPPOL</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {factures.length === 0 ? (
-                  <tr>
-                    <td colSpan={isAdmin ? 8 : 7} style={{ padding: '40px', textAlign: 'center', color: '#999' }}>
-                      {isAdmin ? 'Aucune facture.' : 'Vous n\'avez pas encore de factures.'}
+      <div className="contenu-page" style={{ padding: '12px 28px 28px' }}>
+        <section className="carte-section sans-marge">
+          <table className="tableau tableau-factures">
+            <thead>
+              <tr>
+                <th>N°</th>
+                {isAdmin && <th>Client</th>}
+                <th>Date</th>
+                <th>Échéance</th>
+                <th className="num">Montant TVAC</th>
+                <th>Statut</th>
+                <th>Documents</th>
+                {isAdmin && <th>PEPPOL</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {triees.length === 0 ? (
+                <tr><td colSpan={isAdmin ? 8 : 6} className="vide">{isAdmin ? 'Aucune facture.' : "Vous n'avez pas encore de factures."}</td></tr>
+              ) : triees.map(f => (
+                <tr key={f.id_facture}>
+                  <td className="fort">{f.numero_facture}</td>
+                  {isAdmin && (
+                    <td>
+                      <div>{f.Client?.nom} {f.Client?.prenom}</div>
+                      <div className="discret petit">{f.Client?.email}</div>
                     </td>
-                  </tr>
-                ) : (
-                  factures.map(f => (
-                    <tr key={f.id_facture} style={{ borderBottom: '1px solid #eee' }}>
-                      <td style={{ padding: '15px', fontWeight: 'bold', color: 'var(--bleu)' }}>{f.numero_facture}</td>
+                  )}
+                  <td>{dateFr(f.date_emission)}</td>
+                  <td>{dateFr(f.date_echeance)}</td>
+                  <td className="num fort">{f.type_document === 'note_credit' ? '−' : ''}{euro(f.montant_ttc || 0)}</td>
+                  <td>{getStatutBadge(f)}</td>
+                  <td>
+                    <div className="groupe-boutons">
+                      <button className="bouton petit secondaire" onClick={() => downloadPDF(f.id_facture, f.numero_facture)}>PDF</button>
                       {isAdmin && (
-                        <td style={{ padding: '15px' }}>
-                          <div>{f.Client?.nom} {f.Client?.prenom}</div>
-                          <div style={{ fontSize: '12px', color: '#888' }}>{f.Client?.email}</div>
-                        </td>
+                        <button className="bouton petit secondaire" onClick={() => downloadPeppolXML(f.id_facture, f.numero_facture)}
+                          title="Télécharger le fichier XML UBL 2.1">XML</button>
                       )}
-                      <td style={{ padding: '15px' }}>{new Date(f.date_emission).toLocaleDateString('fr-FR')}</td>
-                      <td style={{ padding: '15px' }}>{new Date(f.date_echeance).toLocaleDateString('fr-FR')}</td>
-                      <td style={{ padding: '15px', textAlign: 'right', fontWeight: 'bold', fontSize: '16px' }}>{euro(f.montant_ttc || 0)}</td>
-                      <td style={{ padding: '15px', textAlign: 'center' }}>{getStatutBadge(f.statut_paiement)}</td>
-                      <td style={{ padding: '15px', textAlign: 'center' }}>
-                        <button 
-                          onClick={() => downloadPDF(f.id_facture, f.numero_facture)}
-                          style={{ padding: '8px 15px', background: '#4caf50', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}
+                    </div>
+                  </td>
+                  {isAdmin && (
+                    <td>
+                      {peutEnvoyerPeppol ? (
+                        <button
+                          className={'bouton petit ' + (etatPeppol(f.id_facture).bloque ? 'secondaire' : '')}
+                          onClick={() => sendPeppol(f.id_facture)}
+                          disabled={peppolLoading[f.id_facture] || etatPeppol(f.id_facture).bloque}
+                          title={peppolStatus[f.id_facture]
+                            ? `Statut PEPPOL : ${peppolStatus[f.id_facture].statut}${peppolStatus[f.id_facture].reference_plateforme ? ` — référence ${peppolStatus[f.id_facture].reference_plateforme}` : ''}${peppolStatus[f.id_facture].motif ? ` — ${peppolStatus[f.id_facture].motif}` : ''}`
+                            : 'Envoyer via le réseau PEPPOL'}
                         >
-                          📥 PDF
+                          {peppolLoading[f.id_facture] ? 'Envoi…' : etatPeppol(f.id_facture).label}
                         </button>
-                      </td>
-                      {isAdmin && (
-                        <td style={{ padding: '15px', textAlign: 'center' }}>
-                          <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
-                            <button 
-                              onClick={() => downloadPeppolXML(f.id_facture, f.numero_facture)}
-                              style={{ padding: '8px 12px', background: '#1a237e', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
-                              title="Télécharger le fichier XML UBL 2.1"
-                            >
-                              📄 XML
-                            </button>
-                            {peutEnvoyerPeppol && <button 
-                              onClick={() => sendPeppol(f.id_facture)}
-                              disabled={peppolLoading[f.id_facture] || etatPeppol(f.id_facture).bloque}
-                              style={{ 
-                                padding: '8px 12px', 
-                                background: etatPeppol(f.id_facture).bg, 
-                                color: 'white', 
-                                border: 'none', 
-                                borderRadius: '6px', 
-                                cursor: peppolLoading[f.id_facture] ? 'wait' : (etatPeppol(f.id_facture).bloque ? 'default' : 'pointer'), 
-                                fontSize: '12px',
-                                opacity: peppolLoading[f.id_facture] ? 0.7 : 1
-                              }}
-                              title={peppolStatus[f.id_facture]
-                                ? `Statut PEPPOL : ${peppolStatus[f.id_facture].statut}${peppolStatus[f.id_facture].reference_plateforme ? ` — référence ${peppolStatus[f.id_facture].reference_plateforme}` : ''}${peppolStatus[f.id_facture].motif ? ` — ${peppolStatus[f.id_facture].motif}` : ''}`
-                                : 'Envoyer via le réseau PEPPOL'}
-                            >
-                              {peppolLoading[f.id_facture] ? '⏳...' : etatPeppol(f.id_facture).label}
-                            </button>}
-                            {!peutEnvoyerPeppol && peppolStatus[f.id_facture] && (
-                              <span style={{ fontSize: '12px', color: '#555' }}>{etatPeppol(f.id_facture).label.replace(' — renvoyer', '')}</span>
-                            )}
-                          </div>
-                        </td>
+                      ) : (
+                        peppolStatus[f.id_facture] && <span className="discret petit">{etatPeppol(f.id_facture).label.replace(' — renvoyer', '')}</span>
                       )}
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Légende PEPPOL pour admin */}
-        {isAdmin && factures.length > 0 && (
-          <div style={{ marginTop: '20px', padding: '20px', background: 'white', borderRadius: '12px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)' }}>
-            <h4 style={{ margin: '0 0 15px 0', color: '#333' }}>📚 Guide PEPPOL</h4>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '15px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ padding: '5px 10px', background: '#1a237e', color: 'white', borderRadius: '4px', fontSize: '12px' }}>📄 XML</span>
-                <span style={{ fontSize: '14px', color: '#666' }}>Télécharger le fichier UBL 2.1</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ padding: '5px 10px', background: '#ff9800', color: 'white', borderRadius: '4px', fontSize: '12px' }}>📤 Envoyer</span>
-                <span style={{ fontSize: '14px', color: '#666' }}>Transmettre via réseau PEPPOL</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ padding: '5px 10px', background: '#4caf50', color: 'white', borderRadius: '4px', fontSize: '12px' }}>✅ Envoyé</span>
-                <span style={{ fontSize: '14px', color: '#666' }}>Facture transmise avec succès</span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {!isAdmin && factures.length > 0 && (
-          <div style={{ marginTop: '20px', padding: '20px', background: '#e8f5e9', borderRadius: '12px', textAlign: 'center' }}>
-            <p style={{ margin: 0, color: '#2e7d32' }}>
-              💡 Cliquez sur "📥 PDF" pour télécharger votre facture
-            </p>
-          </div>
-        )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
       </div>
     </div>
   );
