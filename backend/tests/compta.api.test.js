@@ -1,0 +1,182 @@
+/**
+ * Tests de l'API comptable : paiement, note de crédit, balance, bilan.
+ * Lancer :  npm run test:compta
+ * Prérequis : base installée (README) et MODULE_COMPTABLE=1 dans backend/.env.
+ * Chaque lancement crée ses propres factures (suffixe S) : les données de démonstration ne sont pas touchées.
+ */
+process.env.NODE_ENV = 'test';
+const request = require('supertest');
+const app = require('../src/server');
+const { sequelize } = require('../src/config/database');
+
+jest.setTimeout(30000);
+
+const S = Date.now();
+const bearer = (t) => ({ Authorization: `Bearer ${t}` });
+
+const connexion = async (email, mot_de_passe) => {
+  const r = await request(app).post('/api/auth/login').send({ email, mot_de_passe });
+  if (r.status !== 200) throw new Error(`Connexion impossible pour ${email} (${r.status})`);
+  return r.body.token;
+};
+
+// Un devis de 1 000 € HT, accepté, puis converti en facture
+const nouvelleFacture = async (cl, adm, nom) => {
+  const d = await request(app).post('/api/devis').set(bearer(cl))
+    .send({ notes: nom, lignes: [{ description_personnalisee: 'Panneau', quantite: 1, prix_unitaire: 1000 }] });
+  const idDevis = d.body.data.id_devis;
+  await request(app).patch(`/api/devis/${idDevis}/statut`).set(bearer(adm)).send({ statut: 'accepte' });
+  const f = await request(app).post(`/api/devis/${idDevis}/convertir-facture`).set(bearer(adm));
+  return f.body.data.id_facture;
+};
+
+let ADM, CPT, CL, F1, F2;
+
+const facture = async (id) => {
+  const r = await request(app).get('/api/factures').set(bearer(ADM));
+  return r.body.data.find((f) => f.id_facture === id);
+};
+const reste = async (id) => parseFloat((await facture(id)).montant_restant);
+
+beforeAll(async () => {
+  ADM = await connexion('admin@omc.be', 'admin123');
+  CPT = await connexion('comptable@omc.be', 'Comptable123!');
+  const email = `compta.${S}@test.be`;
+  const inscr = await request(app).post('/api/auth/register')
+    .send({ nom: 'Test', prenom: 'Compta', email, mot_de_passe: 'Client1234!', adresse: 'Rue du Test 1', ville: 'Bruxelles', code_postal: '1000' });
+  CL = inscr.body.token;
+  F1 = await nouvelleFacture(CL, ADM, 'Facture pour les paiements');
+  F2 = await nouvelleFacture(CL, ADM, 'Facture pour la note de crédit');
+});
+
+afterAll(async () => {
+  await sequelize.close();
+});
+
+describe('Paiement reçu', () => {
+  test('P1 paiement partiel : 201, écriture créée, reste à payer diminué', async () => {
+    const avant = await reste(F1);
+    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(CPT))
+      .send({ date: '2027-01-15', montant: 400, mode: 'virement', reference: `T-${S}-1` });
+    expect(r.status).toBe(201);
+    expect(r.body.data.numero_ecriture).toBeTruthy();
+    expect(await reste(F1)).toBeCloseTo(avant - 400, 2);
+  });
+
+  test('P2 paiement supérieur au reste à payer : refus 422, reste inchangé', async () => {
+    const avant = await reste(F1);
+    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(CPT))
+      .send({ date: '2027-01-16', montant: 100000, mode: 'virement', reference: `T-${S}-2` });
+    expect(r.status).toBe(422);
+    expect(await reste(F1)).toBeCloseTo(avant, 2);
+  });
+
+  test('P3 montant nul : refus 422', async () => {
+    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(CPT))
+      .send({ date: '2027-01-16', montant: 0, mode: 'virement', reference: `T-${S}-3` });
+    expect(r.status).toBe(422);
+  });
+
+  test('P4 date absente : refus 422', async () => {
+    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(CPT))
+      .send({ montant: 10, mode: 'virement', reference: `T-${S}-4` });
+    expect(r.status).toBe(422);
+  });
+
+  test('P5 le client ne peut pas enregistrer un paiement : 403', async () => {
+    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(CL))
+      .send({ date: '2027-01-16', montant: 10, mode: 'virement', reference: `T-${S}-5` });
+    expect(r.status).toBe(403);
+  });
+
+  test('P6 paiement du solde : facture payée, reste à 0', async () => {
+    const solde = await reste(F1);
+    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(CPT))
+      .send({ date: '2027-01-20', montant: solde, mode: 'virement', reference: `T-${S}-6` });
+    expect(r.status).toBe(201);
+    const f = await facture(F1);
+    expect(f.statut_paiement).toBe('payee');
+    expect(parseFloat(f.montant_restant)).toBeCloseTo(0, 2);
+  });
+});
+
+describe('Note de crédit', () => {
+  let idLigne;
+
+  test('N0 lire la ligne de la facture', async () => {
+    const r = await request(app).get(`/api/factures/${F2}/lignes`).set(bearer(ADM));
+    expect(r.status).toBe(200);
+    idLigne = r.body.data.lignes[0].id_ligne_facture;
+    expect(idLigne).toBeTruthy();
+  });
+
+  test('N1 note de 100 € HT : 201, numéro NC-…, comptabilisée, reste diminué de 121 € TVAC', async () => {
+    const avant = await reste(F2);
+    const r = await request(app).post(`/api/factures/${F2}/note-credit`).set(bearer(ADM))
+      .send({ motif: 'Test geste commercial', lignes: [{ id_ligne_facture: idLigne, montant_ht: 100 }] });
+    expect(r.status).toBe(201);
+    expect(r.body.message).toMatch(/NC-\d{4}-\d{3}/);
+    expect(r.body.message).toMatch(/comptabilisée/);
+    expect(await reste(F2)).toBeCloseTo(avant - 121, 2);
+  });
+
+  test('N2 crédit supérieur au montant de la ligne : refus 422', async () => {
+    const r = await request(app).post(`/api/factures/${F2}/note-credit`).set(bearer(ADM))
+      .send({ motif: 'Trop', lignes: [{ id_ligne_facture: idLigne, montant_ht: 5000 }] });
+    expect(r.status).toBe(422);
+  });
+
+  test('N3 motif absent : refus 422', async () => {
+    const r = await request(app).post(`/api/factures/${F2}/note-credit`).set(bearer(ADM))
+      .send({ lignes: [{ id_ligne_facture: idLigne, montant_ht: 10 }] });
+    expect(r.status).toBe(422);
+  });
+
+  test('N4 aucun montant : refus 422', async () => {
+    const r = await request(app).post(`/api/factures/${F2}/note-credit`).set(bearer(ADM))
+      .send({ motif: 'Rien', lignes: [] });
+    expect(r.status).toBe(422);
+  });
+
+  test('N5 le client ne peut pas créer de note de crédit : 403', async () => {
+    const r = await request(app).post(`/api/factures/${F2}/note-credit`).set(bearer(CL))
+      .send({ motif: 'Non', lignes: [{ id_ligne_facture: idLigne, montant_ht: 10 }] });
+    expect(r.status).toBe(403);
+  });
+});
+
+describe('Balance et bilan', () => {
+  test('B1 la balance est équilibrée : total des débits = total des crédits', async () => {
+    const r = await request(app).get('/api/comptabilite/balance').set(bearer(CPT));
+    expect(r.status).toBe(200);
+    expect(r.body.data.length).toBeGreaterThan(0);
+    const somme = (k) => r.body.data.reduce((s, l) => s + parseFloat(l[k]), 0);
+    expect(somme('total_debit')).toBeCloseTo(somme('total_credit'), 2);
+  });
+
+  test('B2 le client ne voit pas la balance : 403', async () => {
+    const r = await request(app).get('/api/comptabilite/balance').set(bearer(CL));
+    expect(r.status).toBe(403);
+  });
+
+  test('B3 bilan à la fin du premier exercice : 200', async () => {
+    const ex = await request(app).get('/api/comptabilite/exercices').set(bearer(CPT));
+    expect(ex.status).toBe(200);
+    const e = ex.body.data[0];
+    const r = await request(app)
+      .get(`/api/comptabilite/bilan?exercice=${e.id_exercice}&date=${String(e.date_fin).slice(0, 10)}`)
+      .set(bearer(CPT));
+    expect(r.status).toBe(200);
+    expect(r.body.data).toBeTruthy();
+  });
+
+  test('B4 bilan sans paramètres : 400', async () => {
+    const r = await request(app).get('/api/comptabilite/bilan').set(bearer(CPT));
+    expect(r.status).toBe(400);
+  });
+
+  test('B5 bilan avec une date impossible : 400', async () => {
+    const r = await request(app).get('/api/comptabilite/bilan?exercice=1&date=2027-02-30').set(bearer(CPT));
+    expect(r.status).toBe(400);
+  });
+});
