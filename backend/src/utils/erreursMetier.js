@@ -18,7 +18,10 @@ class ErreurMetier extends Error {
 }
 
 // Message lisible : on retire le préfixe technique « DEV : », « RF-4 : »…
-const nettoyer = (message) => String(message || '').replace(/^[A-Z]+(-\d+)?\s*:\s*/, '');
+const nettoyer = (message) => {
+  const m = String(message || '').replace(/^[A-Z]+(-\d+)?\s*:\s*/, '');
+  return m.charAt(0).toUpperCase() + m.slice(1);   // « Écriture déséquilibrée… »
+};
 
 const repondreErreur = (res, error, contexte) => {
   if (error instanceof ErreurMetier) {

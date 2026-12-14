@@ -54,6 +54,7 @@ app.use('/api/devis', devisRoutes);
 app.use('/api/factures', factureRoutes);
 app.use('/api/paiements', paiementRoutes);
 app.use('/api/achats', require('./routes/achats.routes'));
+app.use('/api/ecritures', require('./routes/ecritures.routes'));
 app.use('/api/prestations', prestationRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/utilisateurs', utilisateurRoutes);

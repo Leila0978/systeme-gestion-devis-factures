@@ -13,6 +13,7 @@ export const MENU = [
   { chemin: '/factures', libelle: 'Factures', icone: '🧾', ressource: 'factures', action: 'L' },
   { chemin: '/achats', libelle: 'Achats', icone: '🛒', ressource: 'achats', action: 'L' },
   { chemin: '/comptabilite', libelle: 'Comptabilité', icone: '📒', ressource: 'etats', action: 'L' },
+  { chemin: '/ecritures', libelle: 'Écritures', icone: '✍️', ressource: 'ecritures', action: 'L' },
   { chemin: '/tva', libelle: 'État de TVA', icone: '📈', ressource: 'etats', action: 'L' },
   { chemin: '/produits', libelle: 'Produits', icone: '☀️', ressource: 'produits', action: 'L' }
 ];

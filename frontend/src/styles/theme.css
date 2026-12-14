@@ -315,3 +315,12 @@ table { font-variant-numeric: tabular-nums; }
   .ligne-saisie > :first-child { grid-column: 1 / -1; }
   .lignes-saisie .ligne-saisie + .ligne-saisie { padding-top: 8px; border-top: 1px dashed var(--bord); }
 }
+
+/* Saisie d'écriture : compte | libellé | débit | crédit | ✕ */
+.ligne-saisie.lignes-ecriture { grid-template-columns: 2fr 1.5fr 1fr 1fr auto; }
+@media (max-width: 599px) {
+  .ligne-saisie.lignes-ecriture { grid-template-columns: 1fr 1fr auto; }
+  .ligne-saisie.lignes-ecriture > :nth-child(2) { grid-column: 1 / -1; }
+  .ligne-saisie.lignes-ecriture.discret { display: none; }   /* les champs portent leur nom */
+  .ligne-saisie.lignes-ecriture > :first-child { grid-column: 1 / -1; }
+}
