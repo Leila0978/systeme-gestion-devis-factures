@@ -61,6 +61,9 @@ exports.generatePDF = async (req, res) => {
       devisInfo = await Devis.findByPk(facture.id_devis);   // pour la raison de la remise
     }
 
+    const [societe] = await sequelize.query('SELECT * FROM societe ORDER BY id_societe LIMIT 1', { type: QueryTypes.SELECT });
+    const soc = societe || {};
+
     const doc = new PDFDocument({ margin: 50 });
 
     res.setHeader('Content-Type', 'application/pdf');
@@ -70,11 +73,11 @@ exports.generatePDF = async (req, res) => {
     const titre = estNote ? 'NOTE DE CREDIT' : 'FACTURE';
 
     // En-tête entreprise
-    doc.fontSize(24).fillColor('#667eea').text('Anneessens & Co', 50, 50);
+    doc.fontSize(24).fillColor('#667eea').text(soc.nom || 'Anneessens & Co', 50, 50);
     doc.fontSize(10).fillColor('#666').text('Solutions Panneaux Solaires', 50, 80);
-    doc.text('Place Anneessens 11', 50, 95);
-    doc.text('1000 Bruxelles', 50, 110);
-    doc.text('TVA: BE0123456789', 50, 125);
+    doc.text(soc.adresse || '', 50, 95);
+    doc.text(`${soc.code_postal || ''} ${soc.ville || ''}`.trim(), 50, 110);
+    doc.text(`TVA: ${soc.numero_tva || ''}`, 50, 125);
 
     // Titre FACTURE
     if (estNote) doc.fontSize(20).fillColor('#333').text(titre, 330, 55, { width: 220, align: 'right', lineBreak: false });
@@ -211,7 +214,7 @@ exports.generatePDF = async (req, res) => {
       doc.text(`Ce montant est deduit de la facture ${origine?.numero_facture || ''}.`, 50, yPos);
     } else {
       doc.text('Conditions de paiement: 30 jours', 50, yPos);
-      doc.text('IBAN: BE00 0000 0000 0000 - BIC: GEBABEBB', 50, yPos + 15);
+      doc.text(soc.iban ? `IBAN: ${soc.iban}` : 'IBAN: non renseigné', 50, yPos + 15);
       doc.text('Merci pour votre confiance!', 50, yPos + 35);
     }
 
