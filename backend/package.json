@@ -10,6 +10,7 @@
     "test:b1": "jest tests/b1-acces.test.js --runInBand --forceExit --verbose",
     "test:tva": "jest tests/tva.unit.test.js tests/tva.api.test.js --runInBand --forceExit",
     "test:peppol": "node --test --test-reporter=spec tests/peppol/essais-peppol.js",
+    "test:peppyrus": "node --test --test-reporter=spec tests/peppol/essais-peppyrus.js",
     "peppol:simu": "node src/peppol/plateforme-simulee.js"
   },
   "keywords": [
