@@ -15,6 +15,9 @@ const Factures = () => {
   // Étape 3 (B.1) : vue « interne » (super-admin, admin, comptable) ; PEPPOL selon la matrice.
   const isAdmin = user.role !== 'client';
   const peutEnvoyerPeppol = peut('peppol', 'C');
+  const peutCrediter = isAdmin && peut('factures', 'C');
+  // Note de crédit : facture choisie, ses lignes, montant HT à créditer par ligne, motif
+  const [nc, setNc] = useState(null);
 
   useEffect(() => {
     fetchFactures();
@@ -56,7 +59,7 @@ const Factures = () => {
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `facture-${numero}.pdf`);
+      link.setAttribute('download', `${String(numero).startsWith('NC-') ? 'note-credit' : 'facture'}-${numero}.pdf`);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -112,6 +115,57 @@ const Factures = () => {
     } finally {
       setPeppolLoading(prev => ({ ...prev, [id]: false }));
       checkPeppolStatus(id);
+    }
+  };
+
+  // ---- Note de crédit -------------------------------------------------------
+  const ouvrirNoteCredit = async (f) => {
+    try {
+      const res = await axios.get(`${API_URL}/factures/${f.id_facture}/lignes`, config);
+      const { lignes, deja_credite_ttc } = res.data.data;
+      setNc({ facture: f, lignes, deja: parseFloat(deja_credite_ttc || 0), montants: {}, motif: '', envoi: false });
+    } catch (err) {
+      alert(err.response?.data?.message || 'Impossible de lire les lignes de la facture');
+    }
+  };
+  const setMontant = (id, v) => setNc(prev => ({ ...prev, montants: { ...prev.montants, [id]: v } }));
+  const toutCrediter = () => setNc(prev => ({
+    ...prev, montants: Object.fromEntries(prev.lignes.map(l => [l.id_ligne_facture, String(l.total_ligne)]))
+  }));
+  // Même calcul que le serveur : base par taux, TVA arrondie par taux
+  const totauxNc = () => {
+    if (!nc) return { parTaux: [], ht: 0, tva: 0, ttc: 0 };
+    const bases = {};
+    nc.lignes.forEach(l => {
+      const m = parseFloat(String(nc.montants[l.id_ligne_facture] || '').replace(',', '.')) || 0;
+      if (m > 0) bases[parseFloat(l.taux)] = (bases[parseFloat(l.taux)] || 0) + m;
+    });
+    const parTaux = Object.keys(bases).map(Number).sort((a, b) => b - a)
+      .map(taux => ({ taux, base: bases[taux], tva: Math.round(bases[taux] * taux) / 100 }));
+    const ht = parTaux.reduce((x, p) => x + p.base, 0);
+    const tva = parTaux.reduce((x, p) => x + p.tva, 0);
+    return { parTaux, ht, tva, ttc: Math.round((ht + tva) * 100) / 100 };
+  };
+  const emettreNoteCredit = async () => {
+    const tot = totauxNc();
+    if (!nc.motif.trim()) return alert('Indiquez le motif de la note de crédit');
+    if (tot.ttc <= 0) return alert('Indiquez au moins un montant à créditer');
+    if (!window.confirm(`Émettre une note de crédit de ${euro(tot.ttc)} TVAC sur ${nc.facture.numero_facture} ? Elle sera comptabilisée et ne pourra plus être modifiée.`)) return;
+    setNc(prev => ({ ...prev, envoi: true }));
+    try {
+      const res = await axios.post(`${API_URL}/factures/${nc.facture.id_facture}/note-credit`, {
+        motif: nc.motif,
+        lignes: nc.lignes.map(l => ({
+          id_ligne_facture: l.id_ligne_facture,
+          montant_ht: parseFloat(String(nc.montants[l.id_ligne_facture] || '').replace(',', '.')) || 0
+        }))
+      }, config);
+      alert('✅ ' + res.data.message);
+      setNc(null);
+      fetchFactures();
+    } catch (err) {
+      alert('❌ ' + (err.response?.data?.message || 'Erreur lors de la note de crédit'));
+      setNc(prev => ({ ...prev, envoi: false }));
     }
   };
 
@@ -173,7 +227,15 @@ const Factures = () => {
                 <tr><td colSpan={isAdmin ? 8 : 6} className="vide">{isAdmin ? 'Aucune facture.' : "Vous n'avez pas encore de factures."}</td></tr>
               ) : triees.map(f => (
                 <tr key={f.id_facture}>
-                  <td className="fort">{f.numero_facture}</td>
+                  <td className="fort">
+                    {f.numero_facture}
+                    {f.type_document === 'note_credit' && f.id_facture_corrigee && (
+                      <div className="discret petit">corrige {factures.find(x => x.id_facture === f.id_facture_corrigee)?.numero_facture || 'une facture'}</div>
+                    )}
+                    {f.type_document === 'note_credit' && f.motif && (
+                      <div className="discret petit" title="Motif de la note de crédit">Motif : {f.motif}</div>
+                    )}
+                  </td>
                   {isAdmin && (
                     <td>
                       <div>{f.Client?.nom} {f.Client?.prenom}</div>
@@ -190,6 +252,10 @@ const Factures = () => {
                       {isAdmin && (
                         <button className="bouton petit secondaire" onClick={() => downloadPeppolXML(f.id_facture, f.numero_facture)}
                           title="Télécharger le fichier XML UBL 2.1">XML</button>
+                      )}
+                      {peutCrediter && f.type_document === 'facture' && f.statut_document === 'emise' && (
+                        <button className="bouton petit secondaire" onClick={() => ouvrirNoteCredit(f)}
+                          title="Créer une note de crédit sur cette facture">Note de crédit</button>
                       )}
                     </div>
                   </td>
@@ -217,6 +283,64 @@ const Factures = () => {
           </table>
         </section>
       </div>
+      {nc && (() => {
+        const tot = totauxNc();
+        const restant = parseFloat(nc.facture.montant_ttc) - nc.deja;
+        return (
+          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+            <div style={{ background: 'white', borderRadius: '12px', padding: '28px', width: '760px', maxWidth: '95vw', maxHeight: '90vh', overflow: 'auto' }}>
+              <h2 style={{ margin: '0 0 6px 0', color: 'var(--bleu)' }}>Note de crédit sur {nc.facture.numero_facture}</h2>
+              <p className="discret" style={{ margin: '0 0 18px 0' }}>
+                Facture de {euro(nc.facture.montant_ttc)} TVAC · déjà crédité {euro(nc.deja)} · reste {euro(restant)}.
+                Indiquez le montant HT à créditer sur chaque ligne : le taux de TVA de la ligne est repris.
+              </p>
+              <table className="tableau">
+                <thead>
+                  <tr><th>Ligne</th><th className="num">Total HT</th><th className="num">TVA</th><th className="num">À créditer (HT)</th></tr>
+                </thead>
+                <tbody>
+                  {nc.lignes.map(l => (
+                    <tr key={l.id_ligne_facture}>
+                      <td>{l.intitule}</td>
+                      <td className="num">{euro(l.total_ligne)}</td>
+                      <td className="num">{parseFloat(l.taux).toLocaleString('fr-BE')} %</td>
+                      <td className="num">
+                        <input type="number" min="0" step="0.01" max={l.total_ligne}
+                          value={nc.montants[l.id_ligne_facture] || ''}
+                          onChange={e => setMontant(l.id_ligne_facture, e.target.value)}
+                          style={{ width: '110px', padding: '6px', border: '1px solid #ddd', borderRadius: '6px', textAlign: 'right' }} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <button className="bouton petit secondaire" style={{ marginTop: '10px' }} onClick={toutCrediter}>Tout créditer (annuler la facture)</button>
+              <div style={{ marginTop: '16px' }}>
+                <label><strong>Motif (obligatoire)</strong></label>
+                <input type="text" value={nc.motif} onChange={e => setNc(prev => ({ ...prev, motif: e.target.value }))}
+                  placeholder="Ex. : geste commercial, erreur de quantité…"
+                  style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '6px', marginTop: '6px', boxSizing: 'border-box' }} />
+              </div>
+              <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '14px 18px', marginTop: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Total HT crédité</span><span>{euro(tot.ht)}</span></div>
+                {tot.parTaux.map(p => (
+                  <div key={p.taux} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>TVA {p.taux.toLocaleString('fr-BE')} % sur {euro(p.base)}</span><span>{euro(p.tva)}</span>
+                  </div>
+                ))}
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', marginTop: '6px' }}>
+                  <span>Note de crédit TVAC</span><span>−{euro(tot.ttc)}</span>
+                </div>
+                {tot.ttc > restant + 0.001 && <div style={{ color: '#c62828', marginTop: '6px' }}>Montant supérieur au reste de la facture : la note sera refusée.</div>}
+              </div>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
+                <button className="bouton" onClick={emettreNoteCredit} disabled={nc.envoi}>{nc.envoi ? 'Émission…' : 'Émettre la note de crédit'}</button>
+                <button className="bouton secondaire" onClick={() => setNc(null)} disabled={nc.envoi}>Annuler</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
