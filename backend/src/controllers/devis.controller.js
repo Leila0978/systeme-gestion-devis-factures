@@ -332,7 +332,7 @@ async function generatePDFBuffer(facture, lignes) {
  * Conversion d'un devis accepté en facture — chaîne devis → facture → écriture.
  * Tout se fait dans UNE transaction : si une étape échoue, rien n'est enregistré.
  *   1. le devis doit être accepté et pas encore facturé ;
- *   2. numéro continu par année (FACT-AAAA-nnnn), sans trou ni doublon ;
+ *   2. numéro continu par année (F-AAAA-nnn, comme le scénario du prof), sans trou ni doublon ;
  *   3. facture créée en brouillon, lignes copiées du devis (avec leur taux) ;
  *   4. montants recalculés à partir des lignes, TVA taux par taux (règle A.3.1) ;
  *   5. émission (les triggers de la partie 2 contrôlent montants et reste à facturer) ;
@@ -356,7 +356,7 @@ exports.convertirEnFacture = async (req, res) => {
         `SELECT numero_facture FROM facture
          WHERE id_devis = :id AND type_document = 'facture' AND statut_document = 'emise' LIMIT 1`,
         { id: devis.id_devis });
-      if (deja) throw new ErreurMetier(409, `Ce devis est déjà facturé (${deja.numero_facture})`);
+      if (deja) throw new ErreurMetier(422, `Ce devis est déjà facturé (${deja.numero_facture})`);
 
       const lignes = await q('SELECT * FROM ligne_devis WHERE id_devis = :id ORDER BY ordre, id_ligne_devis',
         { id: devis.id_devis });
@@ -368,8 +368,8 @@ exports.convertirEnFacture = async (req, res) => {
       const [dernier] = await q(
         `SELECT COALESCE(MAX(CAST(SUBSTRING(numero_facture FROM '[0-9]+$') AS INTEGER)), 0) AS n
          FROM facture WHERE numero_facture ~ :motif`,
-        { motif: `^FACT-${annee}-[0-9]+$` });
-      const numero = `FACT-${annee}-${String(dernier.n + 1).padStart(4, '0')}`;
+        { motif: `^F-${annee}-[0-9]+$` });
+      const numero = `F-${annee}-${String(dernier.n + 1).padStart(3, '0')}`;
 
       // 4. Montants à partir des lignes du devis, TVA taux par taux puis arrondie
       const [calc] = await q(

@@ -117,6 +117,7 @@ CREATE TABLE ecriture (
   libelle VARCHAR(255) NOT NULL,
   statut VARCHAR(10) NOT NULL DEFAULT 'brouillon',
   date_validation TIMESTAMP,
+  id_utilisateur_validation INTEGER,          -- journal d'audit : qui a validé (avec date_validation : quand)
   id_journal INTEGER NOT NULL,
   id_periode INTEGER NOT NULL,
   id_utilisateur INTEGER NOT NULL,
@@ -199,3 +200,7 @@ CREATE TABLE ligne_avenant (
 );
 CREATE SEQUENCE seq_numero_ecriture;
 COMMIT;
+
+-- Journal d'audit : l'auteur de la validation est un utilisateur existant
+ALTER TABLE ecriture ADD CONSTRAINT fk_ecriture_validateur
+  FOREIGN KEY (id_utilisateur_validation) REFERENCES utilisateur(id_utilisateur);

@@ -275,15 +275,15 @@ test('E10 · CA-11 — envoi nominal de la facture de SolarPro : statut et réf�
     preuve: { transmission: r.corps.data, historique: ev.map((e) => e.nouveau_statut).join(' → ') } });
 });
 
-test('E11 · CA-13 / C5 — renvoi d’une facture déjà transmise : 409, rien n’est envoyé', async () => {
+test('E11 · CA-13 / C5 — renvoi d’une facture déjà transmise : 422, rien n’est envoyé', async () => {
   const avant = nbAppels((a) => a.methode === 'POST');
   const r = await envoyer(1);
-  assert.equal(r.status, 409);
+  assert.equal(r.status, 422);
   assert.match(r.corps.message, /^Facture déjà transmise le .+ \(référence TST-/);
   assert.equal(nbAppels((a) => a.methode === 'POST'), avant);
   assert.equal((await transmissions(1)).length, 1);
   noter({ id: 'E11', critere: 'CA-13', controle: 'C5', facture: 'FACT-2026-0001',
-    attendu: '409, rien n’est envoyé, date du premier envoi affichée', obtenu: `${r.status} — « ${r.corps.message} »`, resultat: 'Réussit',
+    attendu: '422, rien n’est envoyé, date du premier envoi affichée', obtenu: `${r.status} — « ${r.corps.message} »`, resultat: 'Réussit',
     preuve: { reponse: r.corps, nouveaux_appels: 0, lignes_transmission: 1 } });
 });
 
@@ -377,12 +377,12 @@ test('E15 · CA-20 / TC-10 — 5 demandes d’envoi simultanées : une seule tra
   const postsAvant = nbAppels((a) => a.methode === 'POST');
   const reps = await Promise.all([1, 2, 3, 4, 5].map(() => envoyer(10)));
   const codes = reps.map((r) => r.status).sort();
-  assert.deepEqual(codes, [200, 409, 409, 409, 409]);
+  assert.deepEqual(codes, [200, 422, 422, 422, 422]);
   assert.equal((await transmissions(10)).length, 1);
   assert.equal(nbAppels((a) => a.methode === 'POST') - postsAvant, 1);
   noter({ id: 'E15', critere: 'CA-20', controle: 'C5 + index ux_transmission_active', facture: 'FACT-2026-0010',
-    attendu: 'Une seule transmission, un seul appel, les autres demandes reçoivent 409', obtenu: `codes ${codes.join(', ')} ; 1 ligne ; 1 appel POST`, resultat: 'Réussit',
-    preuve: { messages_409: reps.filter((r) => r.status === 409).map((r) => r.corps.message) } });
+    attendu: 'Une seule transmission, un seul appel, les autres demandes reçoivent 422', obtenu: `codes ${codes.join(', ')} ; 1 ligne ; 1 appel POST`, resultat: 'Réussit',
+    preuve: { messages_refus: reps.filter((r) => r.status === 422).map((r) => r.corps.message) } });
 });
 
 test('E16 · Réponse différée — statut « envoye » puis consultation par référence', async () => {

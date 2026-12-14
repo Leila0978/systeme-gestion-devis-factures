@@ -6,7 +6,8 @@
  *
  * Règle commune des codes (livrable 3, correction des incohérences) :
  *   422 = règle métier refusée (devis non accepté, écriture déséquilibrée…)
- *   409 = doublon ou action simultanée (déjà comptabilisée, numéro déjà pris…)
+ *   Tout refus d'une règle (doublon, déjà comptabilisée, action simultanée…) → 422 aussi.
+ *   401 = pas connecté ; 403 = le rôle ne permet pas l'action (seuls autres refus gardés).
  */
 
 class ErreurMetier extends Error {
@@ -24,8 +25,8 @@ const repondreErreur = (res, error, contexte) => {
     return res.status(error.statut).json({ success: false, message: error.message });
   }
   const pg = error.parent || error.original || error;
-  if (pg && pg.code === '23505') {          // unique_violation : doublon
-    return res.status(409).json({ success: false, message: nettoyer(pg.message) });
+  if (pg && pg.code === '23505') {          // la base refuse un doublon
+    return res.status(422).json({ success: false, message: nettoyer(pg.message) });
   }
   if (pg && pg.code === 'P0001') {          // RAISE EXCEPTION d'un trigger : règle métier
     return res.status(422).json({ success: false, message: nettoyer(pg.message) });

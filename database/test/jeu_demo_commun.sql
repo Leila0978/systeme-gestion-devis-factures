@@ -41,10 +41,10 @@ BEGIN
   WHERE id_devis = v_devis;
   UPDATE devis SET statut = 'accepte', date_acceptation = p_date - 3 WHERE id_devis = v_devis;
   SELECT COALESCE(MAX(CAST(SUBSTRING(numero_facture FROM '[0-9]+$') AS INTEGER)), 0) + 1 INTO v_n
-  FROM facture WHERE numero_facture ~ ('^FACT-' || to_char(p_date,'YYYY') || '-[0-9]+$');
+  FROM facture WHERE numero_facture ~ ('^F-' || to_char(p_date,'YYYY') || '-[0-9]+$');
   INSERT INTO facture (numero_facture, date_emission, date_echeance, montant_ht, montant_tva, montant_ttc,
                        montant_restant, id_client, id_devis, id_utilisateur, type_document, type_facture)
-  VALUES ('FACT-' || to_char(p_date,'YYYY') || '-' || lpad(v_n::TEXT, 4, '0'), p_date, p_date + 30,
+  VALUES ('F-' || to_char(p_date,'YYYY') || '-' || lpad(v_n::TEXT, 3, '0'), p_date, p_date + 30,
           v_ht, v_tva, v_ht + v_tva, v_ht + v_tva, p_client, v_devis, v_admin, 'facture', 'solde')
   RETURNING id_facture INTO v_facture;
   INSERT INTO ligne_facture (ordre, quantite, prix_unitaire, tva, description_personnalisee,
@@ -73,11 +73,11 @@ BEGIN
       {"libelle":"Pose et raccordement (habitation > 10 ans)","qte":1,"prix":500,"tva":6}]');
   INSERT INTO facture (numero_facture, date_emission, date_echeance, montant_ht, montant_tva, montant_ttc,
                        montant_restant, id_client, id_utilisateur, type_document, id_facture_corrigee, motif)
-  VALUES ('NC-2026-0001', DATE '2026-11-20', DATE '2026-11-20', 250, 52.50, 302.50, 0,
+  VALUES ('NC-2026-001', DATE '2026-11-20', DATE '2026-11-20', 250, 52.50, 302.50, 0,
           v_solarpro, v_admin, 'note_credit', v_f1, 'Panneau défectueux repris')
   RETURNING id_facture INTO v_nc;
   INSERT INTO ligne_facture (ordre, quantite, prix_unitaire, tva, description_personnalisee, id_facture)
-  VALUES (1, 1, 250, 21, 'Reprise panneau défectueux (FACT-2026-0001)', v_nc);
+  VALUES (1, 1, 250, 21, 'Reprise panneau défectueux (F-2026-001)', v_nc);
   UPDATE facture SET statut_document = 'emise' WHERE id_facture = v_nc;
   PERFORM comptabiliser_facture(v_nc, v_admin);
 END $$;

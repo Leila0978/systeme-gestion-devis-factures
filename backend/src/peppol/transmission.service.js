@@ -6,7 +6,7 @@
  *   1. transaction COURTE : contrôles, puis enregistrement de la transmission « en_attente », COMMIT ;
  *   2. ensuite seulement, appel à la plateforme, puis mise à jour du statut.
  * Deux demandes simultanées : la seconde bute sur l'index unique partiel ux_transmission_active
- * (erreur PostgreSQL 23505) → 409. Un seul appel part vers la plateforme.
+ * (erreur PostgreSQL 23505) → 422. Un seul appel part vers la plateforme.
  */
 const crypto = require('node:crypto');
 const { lireFacture, lireVendeur } = require('./lecture');
@@ -110,14 +110,14 @@ function creerServicePeppol({ pool, connecteur }) {
           const { rows } = await db.query(
             `UPDATE transmission_peppol SET statut = 'en_attente', motif = NULL
               WHERE id_transmission = $1 AND statut = 'erreur' RETURNING *`, [precedente.id_transmission]);
-          if (!rows.length) throw new ErreurPeppol(409, 'C5', 'Un envoi de cette facture est déjà en cours.');
+          if (!rows.length) throw new ErreurPeppol(422, 'C5', 'Un envoi de cette facture est déjà en cours.');
           return rows[0];
         });
         const t = await appliquerReponse(maj, trouve);
         return { http: 200, transmission: t, message: 'La plateforme avait bien reçu la facture : rien n’a été renvoyé.' };
       }
       if (trouve === undefined && !verificationFaite) {
-        throw new ErreurPeppol(409, 'verification',
+        throw new ErreurPeppol(422, 'verification',
           "Le précédent envoi est resté sans réponse et la plateforme ne permet pas de savoir s'il a été reçu. Vérifiez sur la plateforme, puis confirmez le renvoi.");
       }
     }
@@ -158,7 +158,7 @@ function creerServicePeppol({ pool, connecteur }) {
       if (e.code === '23505') {
         const { rows } = await pool.query(
           `SELECT * FROM transmission_peppol WHERE id_facture = $1 AND statut IN ('en_attente','envoye','accepte')`, [idFacture]);
-        throw rows[0] ? erreurDejaTransmise(rows[0]) : new ErreurPeppol(409, 'C5', 'Un envoi de cette facture est déjà en cours.');
+        throw rows[0] ? erreurDejaTransmise(rows[0]) : new ErreurPeppol(422, 'C5', 'Un envoi de cette facture est déjà en cours.');
       }
       throw e;
     }

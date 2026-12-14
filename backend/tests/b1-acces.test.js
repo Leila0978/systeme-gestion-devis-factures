@@ -44,7 +44,7 @@ beforeAll(async () => {
   CL1 = (await inscrireClient('Camille')).token;
   CL2 = (await inscrireClient('Dylan')).token;
   devisCL1 = (await request(app).post('/api/devis').set(bearer(CL1)).send({ notes: 'Demande Camille', lignes: [{ description_personnalisee: 'Panneau', quantite: 1, prix_unitaire: 1000 }] })).body.data.id_devis;
-  devisCL2 = (await request(app).post('/api/devis').set(bearer(CL2)).send({ montant_ht: 500, montant_tva: 105, montant_ttc: 605, notes: 'Demande Dylan' })).body.data.id_devis;
+  devisCL2 = (await request(app).post('/api/devis').set(bearer(CL2)).send({ notes: 'Demande Dylan', lignes: [{ description_personnalisee: 'Onduleur', quantite: 1, prix_unitaire: 500 }] })).body.data.id_devis;
   // une facture (conversion par l'admin) pour les tests PEPPOL
   // Depuis l'étape 4, seul un devis avec au moins une ligne et accepté devient une facture
   await request(app).patch(`/api/devis/${devisCL1}/statut`).set(bearer(ADM)).send({ statut: 'accepte' });
@@ -109,7 +109,7 @@ describe('B.1.2 — Chaque rôle a les bons accès', () => {
   cas('B.1.2-2', 'Le comptable lit les factures', 200, async () =>
     (await request(app).get('/api/factures').set(bearer(CPT))).status);
   cas('B.1.2-3', 'Le client crée une demande de devis', 201, async () =>
-    (await request(app).post('/api/devis').set(bearer(CL1)).send({ montant_ht: 100, montant_tva: 21, montant_ttc: 121 })).status);
+    (await request(app).post('/api/devis').set(bearer(CL1)).send({ lignes: [{ description_personnalisee: 'Panneau', quantite: 1, prix_unitaire: 100 }] })).status);
   cas('B.1.2-4', 'Le client ne reçoit que ses propres devis', true, async () => {
     const r = await request(app).get('/api/devis').set(bearer(CL1));
     const ids = r.body.data.map((d) => d.id_devis);

@@ -278,6 +278,8 @@ BEGIN
     IF v_nb < 2 THEN RAISE EXCEPTION 'RM-1 : au moins deux lignes (% trouvée)', v_nb; END IF;
     IF v_d <> v_c THEN RAISE EXCEPTION 'RM-1 : écriture déséquilibrée (débit %, crédit %)', v_d, v_c; END IF;
     NEW.date_validation := CURRENT_TIMESTAMP;
+    -- Journal d'audit : sans validateur précisé, c'est l'utilisateur qui a passé l'écriture
+    NEW.id_utilisateur_validation := COALESCE(NEW.id_utilisateur_validation, NEW.id_utilisateur);
   END IF;
   RETURN NEW;
 END $$;
@@ -385,7 +387,7 @@ BEGIN
     RAISE EXCEPTION 'CPT : montants de l''achat différents de ses lignes';
   END IF;
   v_id := fn_nouvelle_ecriture('ACH', a.date_facture, 'Achat ' || a.numero_fournisseur, p_user, NULL, a.id_facture_achat);
-  PERFORM fn_ajouter_ligne(v_id, '604', v_ht + v_tva - v_ded, 0);
+  PERFORM fn_ajouter_ligne(v_id, '601', v_ht + v_tva - v_ded, 0);
   PERFORM fn_ajouter_ligne(v_id, '411', v_ded, 0);
   PERFORM fn_ajouter_ligne(v_id, '440', 0, a.montant_ttc);
   UPDATE ecriture SET statut = 'validee' WHERE id_ecriture = v_id;

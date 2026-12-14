@@ -11,7 +11,10 @@ INSERT INTO compte_comptable (numero, libelle, classe, type) VALUES
  ('440','Fournisseurs',4,'passif'),
  ('451','TVA à payer',4,'passif'),
  ('550','Banque',5,'actif'),
- ('604','Achats',6,'charge'),
+ ('601','Achats de fournitures',6,'charge'),
+ ('2410','Matériel roulant',2,'actif'),
+ ('2419','Amortissements actés sur matériel roulant',2,'actif'),
+ ('6302','Dotations aux amortissements',6,'charge'),
  ('610','Services et biens divers',6,'charge'),
  ('700','Ventes',7,'produit');
 INSERT INTO journal (code, libelle) VALUES

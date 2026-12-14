@@ -128,7 +128,7 @@ const Devis = () => {
     } catch (err) { alert('Erreur: ' + (err.response?.data?.message || err.message)); }
   };
 
-  // Message du serveur en cas de refus (422 règle métier, 409 doublon, 403 droits)
+  // Message du serveur en cas de refus (422 refus d'une règle, 403 droits)
   const messageErreur = (err) =>
     (err.response && err.response.data && err.response.data.message) || err.message;
 

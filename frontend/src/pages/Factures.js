@@ -102,7 +102,7 @@ const Factures = () => {
       alert(`${res.status === 202 ? '📨' : '✅'} ${res.data.message}${res.data.avertissement ? `\n\n⚠️ ${res.data.avertissement}` : ''}`);
     } catch (err) {
       const d = err.response?.data || {};
-      if (err.response?.status === 409 && d.code === 'verification') {
+      if (err.response?.status === 422 && d.code === 'verification') {
         if (window.confirm(`${d.message}\n\nAvez-vous vérifié sur la plateforme que la facture n'a pas été reçue ? (OK = renvoyer)`)) {
           setPeppolLoading(prev => ({ ...prev, [id]: false }));
           return sendPeppol(id, true);

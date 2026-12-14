@@ -97,7 +97,7 @@ function erreurDejaTransmise(t) {
   const quand = t.envoye_le || t.cree_le;
   const date = quand ? new Date(quand).toLocaleString('fr-BE', { timeZone: 'Europe/Brussels' }) : '…';
   const msg = `Facture déjà transmise le ${date} (référence ${t.reference_plateforme || 'en attente'}).`;
-  return new ErreurPeppol(409, 'C5', msg, {
+  return new ErreurPeppol(422, 'C5', msg, {
     transmission: { id: t.id_transmission, statut: t.statut, reference: t.reference_plateforme, le: quand },
   });
 }

@@ -258,7 +258,7 @@ exports.getLignes = async (req, res) => {
  *   1. la facture d'origine doit être une facture émise (pas une note, pas un brouillon) ;
  *   2. pour chaque ligne, l'admin indique le montant HT à créditer (au maximum le total de la ligne) ;
  *      la note garde le taux de TVA de chaque ligne, et la TVA est calculée taux par taux ;
- *   3. numéro continu par année (NC-AAAA-nnnn), sans trou ni doublon ;
+ *   3. numéro continu par année (NC-AAAA-nnn), sans trou ni doublon ;
  *   4. note créée en brouillon, lignes ajoutées, puis émise : les triggers de la partie 2
  *      refusent une note supérieure au montant restant de la facture (RF-5) ;
  *   5. écriture VEN validée par comptabiliser_facture() (700 D / 451 D / 400 C) ;
@@ -326,7 +326,7 @@ exports.creerNoteCredit = async (req, res) => {
       const [dernier] = await q(
         `SELECT COALESCE(MAX(CAST(SUBSTRING(numero_facture FROM '[0-9]+$') AS INTEGER)), 0) AS n
          FROM facture WHERE numero_facture ~ :motif`, { motif: `^NC-${annee}-[0-9]+$` });
-      const numero = `NC-${annee}-${String(dernier.n + 1).padStart(4, '0')}`;
+      const numero = `NC-${annee}-${String(dernier.n + 1).padStart(3, '0')}`;
 
       // 4. Note en brouillon, lignes, puis émission (contrôlée par la base)
       const [note] = await q(

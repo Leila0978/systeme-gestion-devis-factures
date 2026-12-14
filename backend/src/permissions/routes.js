@@ -53,7 +53,7 @@ router.post('/comptes', autoriser('utilisateurs', 'C'), async (req, res) => {
   }
   try {
     if (await Utilisateur.findOne({ where: { email } })) {
-      return res.status(409).json({ success: false, message: 'Cet e-mail est déjà utilisé.' });
+      return res.status(422).json({ success: false, message: 'Cet e-mail est déjà utilisé.' });
     }
     const compte = await sequelize.transaction(async (t) => {
       const u = await Utilisateur.create({ nom, prenom, email, mot_de_passe, role, actif: true }, { transaction: t });
@@ -79,13 +79,13 @@ router.patch('/comptes/:id/role', autoriser('utilisateurs', 'M'), async (req, re
   }
   const id = Number(req.params.id);
   if (id === req.user.id_utilisateur) {
-    return res.status(409).json({ success: false, message: 'Vous ne pouvez pas changer votre propre rôle.' });
+    return res.status(422).json({ success: false, message: 'Vous ne pouvez pas changer votre propre rôle.' });
   }
   try {
     const compte = await Utilisateur.findByPk(id);
     if (!compte) return res.status(404).json({ success: false, message: 'Compte introuvable.' });
     if (compte.role === 'client') {
-      return res.status(409).json({ success: false, message: "Un compte client reste client : il est lié à une fiche client." });
+      return res.status(422).json({ success: false, message: "Un compte client reste client : il est lié à une fiche client." });
     }
     if (compte.role === role) return res.json({ success: true, message: 'Rôle inchangé.', data: { id_utilisateur: id, role } });
     const ancien = compte.role;

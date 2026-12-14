@@ -17,7 +17,7 @@
       "transmissions": 0,
       "appels_plateforme": 0
     },
-    "le": "2026-12-10T11:02:22.264Z"
+    "le": "2026-12-14T14:01:54.997Z"
   },
   {
     "id": "E02",
@@ -34,7 +34,7 @@
         "message": "Numéro de TVA du client absent ou invalide : il faut « BE » suivi du numéro d'entreprise (10 chiffres, clé de contrôle juste)."
       }
     },
-    "le": "2026-12-10T11:02:22.265Z"
+    "le": "2026-12-14T14:01:55.001Z"
   },
   {
     "id": "E03",
@@ -54,7 +54,7 @@
       },
       "appel_annuaire": "GET /annuaire/0208:0765432146 → 404"
     },
-    "le": "2026-12-10T11:02:22.282Z"
+    "le": "2026-12-14T14:01:55.028Z"
   },
   {
     "id": "E04",
@@ -82,7 +82,7 @@
         ]
       }
     },
-    "le": "2026-12-10T11:02:22.284Z"
+    "le": "2026-12-14T14:01:55.031Z"
   },
   {
     "id": "E05",
@@ -104,7 +104,7 @@
         "message": "Accès refusé."
       }
     },
-    "le": "2026-12-10T11:02:22.285Z"
+    "le": "2026-12-14T14:01:55.033Z"
   },
   {
     "id": "E06",
@@ -126,7 +126,7 @@
         "message": "Accès refusé."
       }
     },
-    "le": "2026-12-10T11:02:22.286Z"
+    "le": "2026-12-14T14:01:55.034Z"
   },
   {
     "id": "E07",
@@ -147,7 +147,7 @@
       },
       "xml": "tests/peppol/resultats/xml/E07_FACT-2026-0001_vendeur_modifie.xml"
     },
-    "le": "2026-12-10T11:02:22.291Z"
+    "le": "2026-12-14T14:01:55.043Z"
   },
   {
     "id": "E08",
@@ -177,7 +177,7 @@
         "totalTva": 4800
       }
     },
-    "le": "2026-12-10T11:02:22.293Z"
+    "le": "2026-12-14T14:01:55.046Z"
   },
   {
     "id": "E09",
@@ -191,7 +191,7 @@
     "preuve": {
       "xml": "tests/peppol/resultats/xml/E09_FACT-2026-0001.xml"
     },
-    "le": "2026-12-10T11:02:22.295Z"
+    "le": "2026-12-14T14:01:55.049Z"
   },
   {
     "id": "E10",
@@ -199,52 +199,52 @@
     "controle": "C0–C6",
     "facture": "FACT-2026-0001 (SolarPro)",
     "attendu": "Transmission avec le statut et la référence renvoyés par la plateforme",
-    "obtenu": "200 — « Transmise le 10/12/2026 12:02:22 (référence TST-AC3DC444). »",
+    "obtenu": "200 — « Transmise le 14/12/2026 15:01:55 (référence TST-2C3D5D80). »",
     "resultat": "Réussit",
     "preuve": {
       "transmission": {
         "id_transmission": 1,
         "id_facture": 1,
-        "id_message": "6b3b0956-ae21-488a-8480-9fb3d3ca0f92",
+        "id_message": "8bfae614-27a6-4a57-b154-3da1029083d7",
         "statut": "accepte",
         "destinataire": "0208:0876543270",
-        "reference_plateforme": "TST-AC3DC444",
+        "reference_plateforme": "TST-2C3D5D80",
         "motif": null,
         "nb_tentatives": 1,
         "xml_sha256": "bc79a7f3b858c49c02d4d3ec9f4a1432be1761a7faabbab83476934eabecd22f",
         "demande_par": 1,
-        "cree_le": "2026-12-10T11:02:22.297Z",
-        "envoye_le": "2026-12-10T11:02:22.303Z",
-        "maj_le": "2026-12-10T11:02:22.304Z"
+        "cree_le": "2026-12-14T14:01:55.055Z",
+        "envoye_le": "2026-12-14T14:01:55.062Z",
+        "maj_le": "2026-12-14T14:01:55.064Z"
       },
       "historique": "en_attente → envoye → accepte"
     },
-    "le": "2026-12-10T11:02:22.330Z"
+    "le": "2026-12-14T14:01:55.076Z"
   },
   {
     "id": "E11",
     "critere": "CA-13",
     "controle": "C5",
     "facture": "FACT-2026-0001",
-    "attendu": "409, rien n’est envoyé, date du premier envoi affichée",
-    "obtenu": "409 — « Facture déjà transmise le 10/12/2026 12:02:22 (référence TST-AC3DC444). »",
+    "attendu": "422, rien n’est envoyé, date du premier envoi affichée",
+    "obtenu": "422 — « Facture déjà transmise le 14/12/2026 15:01:55 (référence TST-2C3D5D80). »",
     "resultat": "Réussit",
     "preuve": {
       "reponse": {
         "success": false,
         "code": "C5",
-        "message": "Facture déjà transmise le 10/12/2026 12:02:22 (référence TST-AC3DC444).",
+        "message": "Facture déjà transmise le 14/12/2026 15:01:55 (référence TST-2C3D5D80).",
         "transmission": {
           "id": 1,
           "statut": "accepte",
-          "reference": "TST-AC3DC444",
-          "le": "2026-12-10T11:02:22.303Z"
+          "reference": "TST-2C3D5D80",
+          "le": "2026-12-14T14:01:55.062Z"
         }
       },
       "nouveaux_appels": 0,
       "lignes_transmission": 1
     },
-    "le": "2026-12-10T11:02:22.332Z"
+    "le": "2026-12-14T14:01:55.081Z"
   },
   {
     "id": "E12",
@@ -252,7 +252,7 @@
     "controle": "—",
     "facture": "FACT-2026-0009",
     "attendu": "Transmission « erreur », message clair < 30 s, autres écrans utilisables ; renvoi possible",
-    "obtenu": "panne à l’envoi → 502 en 3 ms, transmission « erreur » (« La plateforme PEPPOL est indisponible. Rien n’est perdu : vous pourrez renvoyer la facture plus tard. ») ; plateforme arrêtée → 503 en 2 ms au contrôle C3 (« Annuaire PEPPOL injoignable : réessayez plus tard. Rien n'a été envoyé. »), aucune transmission créée ; liste 200 ; renvoi → 200, 1 seule ligne, nb_tentatives = 2",
+    "obtenu": "panne à l’envoi → 502 en 7 ms, transmission « erreur » (« La plateforme PEPPOL est indisponible. Rien n’est perdu : vous pourrez renvoyer la facture plus tard. ») ; plateforme arrêtée → 503 en 3 ms au contrôle C3 (« Annuaire PEPPOL injoignable : réessayez plus tard. Rien n'a été envoyé. »), aucune transmission créée ; liste 200 ; renvoi → 200, 1 seule ligne, nb_tentatives = 2",
     "resultat": "Réussit en partie",
     "remarque": "Écart avec la formulation de CA-12 : quand la plateforme est entièrement arrêtée, la panne est détectée dès la consultation de l’annuaire (C3) ; aucune transmission n’est créée, donc il n’y a pas de ligne « erreur ». Le message est clair et rien n’est perdu. Proposition : reformuler CA-12 ou accepter ce comportement.",
     "preuve": {
@@ -269,7 +269,7 @@
         "message": "Annuaire PEPPOL injoignable : réessayez plus tard. Rien n'a été envoyé."
       }
     },
-    "le": "2026-12-10T11:02:22.343Z"
+    "le": "2026-12-14T14:01:55.103Z"
   },
   {
     "id": "E13",
@@ -283,10 +283,10 @@
     "preuve": {
       "transmission": {
         "statut": "accepte",
-        "reference": "TST-9DBEC5A2"
+        "reference": "TST-5738704C"
       }
     },
-    "le": "2026-12-10T11:02:24.371Z"
+    "le": "2026-12-14T14:01:57.122Z"
   },
   {
     "id": "E14",
@@ -306,25 +306,25 @@
         "2:accepte"
       ]
     },
-    "le": "2026-12-10T11:02:24.391Z"
+    "le": "2026-12-14T14:01:57.144Z"
   },
   {
     "id": "E15",
     "critere": "CA-20",
     "controle": "C5 + index ux_transmission_active",
     "facture": "FACT-2026-0010",
-    "attendu": "Une seule transmission, un seul appel, les autres demandes reçoivent 409",
-    "obtenu": "codes 200, 409, 409, 409, 409 ; 1 ligne ; 1 appel POST",
+    "attendu": "Une seule transmission, un seul appel, les autres demandes reçoivent 422",
+    "obtenu": "codes 200, 422, 422, 422, 422 ; 1 ligne ; 1 appel POST",
     "resultat": "Réussit",
     "preuve": {
-      "messages_409": [
-        "Facture déjà transmise le 10/12/2026 12:02:24 (référence TST-9702133F).",
-        "Facture déjà transmise le 10/12/2026 12:02:24 (référence TST-9702133F).",
-        "Facture déjà transmise le 10/12/2026 12:02:24 (référence TST-9702133F).",
-        "Facture déjà transmise le 10/12/2026 12:02:24 (référence TST-9702133F)."
+      "messages_refus": [
+        "Facture déjà transmise le 14/12/2026 15:01:57 (référence en attente).",
+        "Facture déjà transmise le 14/12/2026 15:01:57 (référence TST-3CB29844).",
+        "Facture déjà transmise le 14/12/2026 15:01:57 (référence TST-3CB29844).",
+        "Facture déjà transmise le 14/12/2026 15:01:57 (référence TST-3CB29844)."
       ]
     },
-    "le": "2026-12-10T11:02:24.414Z"
+    "le": "2026-12-14T14:01:57.176Z"
   },
   {
     "id": "E16",
@@ -335,9 +335,9 @@
     "obtenu": "202 envoye → actualisation 200 accepte",
     "resultat": "Réussit",
     "preuve": {
-      "reference": "TST-D7942288"
+      "reference": "TST-1E4494EE"
     },
-    "le": "2026-12-10T11:02:24.424Z"
+    "le": "2026-12-14T14:01:57.184Z"
   },
   {
     "id": "E18",
@@ -351,7 +351,7 @@
     "preuve": {
       "xml": "tests/peppol/resultats/xml/E18_FACT-2026-0013_lignes_du_devis.xml"
     },
-    "le": "2026-12-10T11:02:24.430Z"
+    "le": "2026-12-14T14:01:57.192Z"
   },
   {
     "id": "E17",
@@ -366,47 +366,47 @@
         {
           "numero_facture": "FACT-2026-0013",
           "statut": "accepte",
-          "reference_plateforme": "TST-F503766F",
+          "reference_plateforme": "TST-82032577",
           "nb_tentatives": 1
         },
         {
           "numero_facture": "FACT-2026-0012",
           "statut": "accepte",
-          "reference_plateforme": "TST-D7942288",
+          "reference_plateforme": "TST-1E4494EE",
           "nb_tentatives": 1
         },
         {
           "numero_facture": "FACT-2026-0010",
           "statut": "accepte",
-          "reference_plateforme": "TST-9702133F",
+          "reference_plateforme": "TST-3CB29844",
           "nb_tentatives": 1
         },
         {
           "numero_facture": "FACT-2026-0008",
           "statut": "accepte",
-          "reference_plateforme": "TST-FC90F16E",
+          "reference_plateforme": "TST-E3015801",
           "nb_tentatives": 2
         },
         {
           "numero_facture": "FACT-2026-0011",
           "statut": "accepte",
-          "reference_plateforme": "TST-9DBEC5A2",
+          "reference_plateforme": "TST-5738704C",
           "nb_tentatives": 1
         },
         {
           "numero_facture": "FACT-2026-0009",
           "statut": "accepte",
-          "reference_plateforme": "TST-A51AA84F",
+          "reference_plateforme": "TST-3B51973A",
           "nb_tentatives": 2
         },
         {
           "numero_facture": "FACT-2026-0001",
           "statut": "accepte",
-          "reference_plateforme": "TST-AC3DC444",
+          "reference_plateforme": "TST-2C3D5D80",
           "nb_tentatives": 1
         }
       ]
     },
-    "le": "2026-12-10T11:02:24.430Z"
+    "le": "2026-12-14T14:01:57.193Z"
   }
 ]
