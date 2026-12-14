@@ -35,12 +35,58 @@ exports.getDevisById = async (req, res) => {
   }
 };
 
+// Taux de TVA proposés sur une ligne (régime normal : 21, 12, 6, 0 %)
+exports.listerTaux = async (req, res) => {
+  try {
+    const taux = await sequelize.query(
+      `SELECT id_taux, taux, libelle FROM taux_tva WHERE regime = 'normal' ORDER BY taux DESC`,
+      { type: QueryTypes.SELECT });
+    res.json({ success: true, data: taux });
+  } catch (error) {
+    repondreErreur(res, error, 'liste des taux');
+  }
+};
+
+// Recalcule les totaux du devis à partir de ses lignes :
+// TVA taux par taux, arrondie au centime ; une remise globale est répartie au prorata de chaque taux.
+async function recalculerTotaux(idDevis, transaction) {
+  await sequelize.query(
+    `UPDATE devis d SET montant_ht = x.ht, montant_tva = x.tva, montant_ttc = x.ht + x.tva
+     FROM (SELECT COALESCE(SUM(base_r), 0) AS ht, COALESCE(SUM(ROUND(base_r * taux / 100, 2)), 0) AS tva
+           FROM (SELECT t.taux,
+                        ROUND(SUM(l.total_ligne) * (1 - COALESCE(dv.remise, 0) / 100), 2) AS base_r
+                 FROM ligne_devis l
+                 JOIN taux_tva t ON t.id_taux = l.id_taux
+                 JOIN devis dv ON dv.id_devis = l.id_devis
+                 WHERE l.id_devis = :id
+                 GROUP BY l.id_taux, t.taux, dv.remise) y) x
+     WHERE d.id_devis = :id`,
+    { replacements: { id: idDevis }, transaction });
+}
+
+// Retrouve le taux choisi pour une ligne ; par défaut 21 %.
+async function tauxDeLaLigne(idTaux, transaction) {
+  const [t] = await sequelize.query(
+    idTaux
+      ? `SELECT id_taux, taux FROM taux_tva WHERE id_taux = :id AND regime = 'normal'`
+      : `SELECT id_taux, taux FROM taux_tva WHERE regime = 'normal' AND taux = 21`,
+    { replacements: { id: idTaux }, type: QueryTypes.SELECT, transaction });
+  if (!t) throw new ErreurMetier(422, 'Taux de TVA inconnu');
+  return t;
+}
+
 exports.createDevis = async (req, res) => {
   try {
-    const { lignes, montant_ht, montant_tva, montant_ttc, notes, taux_tva } = req.body;
+    const { lignes, notes } = req.body;
+    if (!Array.isArray(lignes) || lignes.length === 0) {
+      throw new ErreurMetier(422, 'Le devis doit contenir au moins une ligne');
+    }
     let client = await ficheClientDe(req.user);
     if (!client && req.user.role !== 'client' && req.body.id_client) {
       client = await Client.findByPk(req.body.id_client);
+    }
+    if (!client && req.user.role !== 'client') {
+      throw new ErreurMetier(422, 'Choisissez le client du devis');
     }
     if (!client) {
       client = await Client.create({
@@ -51,49 +97,62 @@ exports.createDevis = async (req, res) => {
         type_client: 'particulier'
       });
     }
-    const lastDevis = await Devis.findOne({ order: [['id_devis', 'DESC']] });
-    const nextNum = (lastDevis ? lastDevis.id_devis : 0) + 1;
-    const numeroDevis = 'DEV-' + new Date().getFullYear() + '-' + String(nextNum).padStart(4, '0');
-    const devis = await Devis.create({
-      numero_devis: numeroDevis,
-      id_client: client.id_client,
-      date_validite: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-      id_utilisateur: req.user.id_utilisateur,
-      statut: 'brouillon',
-      montant_ht: montant_ht || 0,
-      montant_tva: montant_tva || 0,
-      montant_ttc: montant_ttc || 0,
-      taux_tva: taux_tva || 21,
-      notes: notes || ''
-    });
-    if (lignes && lignes.length > 0) {
+    const devis = await sequelize.transaction(async (t) => {
+      const lastDevis = await Devis.findOne({ order: [['id_devis', 'DESC']], transaction: t });
+      const nextNum = (lastDevis ? lastDevis.id_devis : 0) + 1;
+      const numeroDevis = 'DEV-' + new Date().getFullYear() + '-' + String(nextNum).padStart(4, '0');
+      const d = await Devis.create({
+        numero_devis: numeroDevis,
+        id_client: client.id_client,
+        date_validite: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        id_utilisateur: req.user.id_utilisateur,
+        statut: 'brouillon',
+        notes: notes || ''
+      }, { transaction: t });
+      let ordre = 0;
       for (const ligne of lignes) {
-        try {
-          await LigneDevis.create({
-            id_devis: devis.id_devis,
-            description_personnalisee: ligne.description_personnalisee || 'Produit',
-            quantite: ligne.quantite || 1,
-            prix_unitaire: ligne.prix_unitaire || 0
-          });
-        } catch (e) {
-          console.log('Erreur ligne:', e.message);
-        }
+        ordre += 1;
+        // Le client demande un devis : c'est l'admin qui choisit ensuite le taux de chaque ligne.
+        const taux = await tauxDeLaLigne(req.user.role === 'client' ? null : ligne.id_taux, t);
+        await LigneDevis.create({
+          id_devis: d.id_devis,
+          ordre,
+          description_personnalisee: ligne.description_personnalisee || 'Produit',
+          quantite: ligne.quantite || 1,
+          prix_unitaire: ligne.prix_unitaire || 0,
+          tva: taux.taux,
+          id_taux: taux.id_taux
+        }, { transaction: t });
       }
-    }
-    // Totaux recalculés par le serveur à partir des lignes, TVA taux par taux (règle A.3.1)
-    await sequelize.query(
-      `UPDATE devis d SET montant_ht = x.ht, montant_tva = x.tva, montant_ttc = x.ht + x.tva
-       FROM (SELECT COALESCE(SUM(base),0) AS ht, COALESCE(SUM(ROUND(base * taux / 100, 2)),0) AS tva
-             FROM (SELECT t.taux, SUM(l.total_ligne) AS base
-                   FROM ligne_devis l JOIN taux_tva t ON t.id_taux = l.id_taux
-                   WHERE l.id_devis = :id GROUP BY l.id_taux, t.taux) y) x
-       WHERE d.id_devis = :id`,
-      { replacements: { id: devis.id_devis } });
+      await recalculerTotaux(d.id_devis, t);
+      return d;
+    });
     await devis.reload();
-    res.status(201).json({ success: true, message: 'Devis cree', data: devis });
+    res.status(201).json({ success: true, message: 'Devis créé', data: devis });
   } catch (error) {
-    console.error('Erreur creation devis:', error);
-    res.status(500).json({ success: false, message: 'Erreur creation devis' });
+    repondreErreur(res, error, 'création devis');
+  }
+};
+
+// L'admin change le taux d'une ligne d'un devis pas encore accepté
+// (la base refuse si le devis est accepté : ses postes sont figés).
+exports.changerTauxLigne = async (req, res) => {
+  try {
+    await sequelize.transaction(async (t) => {
+      const [ligne] = await sequelize.query(
+        'SELECT id_ligne_devis FROM ligne_devis WHERE id_ligne_devis = :ligne AND id_devis = :devis',
+        { replacements: { ligne: req.params.idLigne, devis: req.params.id }, type: QueryTypes.SELECT, transaction: t });
+      if (!ligne) throw new ErreurMetier(404, 'Ligne de devis introuvable');
+      const taux = await tauxDeLaLigne(req.body.id_taux, t);
+      await sequelize.query(
+        'UPDATE ligne_devis SET id_taux = :idTaux, tva = :taux WHERE id_ligne_devis = :ligne',
+        { replacements: { idTaux: taux.id_taux, taux: taux.taux, ligne: req.params.idLigne }, transaction: t });
+      await recalculerTotaux(req.params.id, t);
+    });
+    const devis = await Devis.findByPk(req.params.id, { include: [{ model: Client }, { model: LigneDevis }] });
+    res.json({ success: true, message: 'Taux de TVA modifié', data: devis });
+  } catch (error) {
+    repondreErreur(res, error, 'changement de taux');
   }
 };
 
@@ -137,32 +196,16 @@ exports.appliquerRemise = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Devis non trouve' });
     }
 
-    // Calculer le sous-total HTVA original (somme des lignes)
-    let sousTotal = 0;
-    if (devis.LigneDevis && devis.LigneDevis.length > 0) {
-      sousTotal = devis.LigneDevis.reduce((sum, ligne) => {
-        return sum + (parseFloat(ligne.prix_unitaire) * parseInt(ligne.quantite));
-      }, 0);
-    } else {
-      // Si pas de lignes, utiliser le montant_ht actuel comme base
-      sousTotal = parseFloat(devis.montant_ht) / (1 - (parseFloat(devis.remise || 0) / 100));
-    }
-
-    // Appliquer la remise
     const pourcentageRemise = parseFloat(remise) || 0;
-    const montantRemise = sousTotal * (pourcentageRemise / 100);
-    const nouveauHT = sousTotal - montantRemise;
-    const tauxTVA = parseFloat(devis.taux_tva) || 21;
-    const nouvelleTVA = nouveauHT * (tauxTVA / 100);
-    const nouveauTTC = nouveauHT + nouvelleTVA;
-
-    await devis.update({
-      remise: pourcentageRemise,
-      raison_remise: raison_remise || '',
-      montant_ht: nouveauHT.toFixed(2),
-      montant_tva: nouvelleTVA.toFixed(2),
-      montant_ttc: nouveauTTC.toFixed(2)
+    if (pourcentageRemise < 0 || pourcentageRemise > 100) {
+      throw new ErreurMetier(422, 'La remise doit être comprise entre 0 et 100 %');
+    }
+    await sequelize.transaction(async (t) => {
+      await devis.update({ remise: pourcentageRemise, raison_remise: raison_remise || '' }, { transaction: t });
+      // Remise répartie au prorata de chaque taux, puis TVA taux par taux
+      await recalculerTotaux(devis.id_devis, t);
     });
+    await devis.reload();
 
     res.json({ 
       success: true, 
@@ -170,8 +213,7 @@ exports.appliquerRemise = async (req, res) => {
       data: devis 
     });
   } catch (error) {
-    console.error('Erreur application remise:', error);
-    res.status(500).json({ success: false, message: error.message });
+    repondreErreur(res, error, 'application remise');
   }
 };
 
