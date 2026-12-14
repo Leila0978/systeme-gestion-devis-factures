@@ -53,14 +53,17 @@ app.use('/api/clients', clientRoutes);
 app.use('/api/devis', devisRoutes);
 app.use('/api/factures', factureRoutes);
 app.use('/api/paiements', paiementRoutes);
-app.use('/api/achats', require('./routes/achats.routes'));
-app.use('/api/ecritures', require('./routes/ecritures.routes'));
 app.use('/api/prestations', prestationRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/utilisateurs', utilisateurRoutes);
 app.use('/api/peppol', peppolRoutes);
-app.use('/api/comptabilite', consultationsRoutes);
-app.use('/api/tva', tvaRoutes);
+// Module comptable : routes montées seulement si MODULE_COMPTABLE n'est pas à 0
+if (require('./modules/comptabilite').actif()) {
+  app.use('/api/achats', require('./routes/achats.routes'));
+  app.use('/api/ecritures', require('./routes/ecritures.routes'));
+  app.use('/api/comptabilite', consultationsRoutes);
+  app.use('/api/tva', tvaRoutes);
+}
 app.use('/api/permissions', permissionsRoutes);
 
 

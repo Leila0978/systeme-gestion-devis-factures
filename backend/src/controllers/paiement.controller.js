@@ -34,6 +34,20 @@ exports.enregistrer = async (req, res) => {
     const montant = parseFloat(req.body.montant);
     if (!dateValide(date)) throw new ErreurMetier(422, 'Indiquez la date du paiement');
     if (!(montant > 0)) throw new ErreurMetier(422, 'Indiquez un montant positif');
+    // Module comptable coupé : on met seulement à jour le suivi de la facture (pas d'écriture)
+    if (!require('../modules/comptabilite').actif()) {
+      const [f] = await sequelize.query(
+        `UPDATE facture SET montant_paye = COALESCE(montant_paye, 0) + :montant,
+                montant_restant = montant_restant - :montant,
+                statut_paiement = CASE WHEN montant_restant - :montant <= 0 THEN 'payee' ELSE 'partielle' END
+         WHERE id_facture = CAST(:facture AS INTEGER) AND montant_restant >= :montant
+         RETURNING numero_facture, montant_restant`,
+        { replacements: { facture: req.params.id, montant }, type: QueryTypes.SELECT });
+      if (!f) throw new ErreurMetier(422, 'Facture introuvable ou montant supérieur au reste à payer');
+      return res.status(201).json({ success: true,
+        message: `Paiement enregistré sur ${f.numero_facture} — reste à payer : ${parseFloat(f.montant_restant).toFixed(2).replace('.', ',')} €`,
+        data: f });
+    }
     const data = await sequelize.transaction(async (t) => {
       const [p] = await sequelize.query(
         `SELECT enregistrer_paiement(CAST(:facture AS INTEGER), CAST(:date AS DATE), :montant, :mode, :reference, :user) AS id`,

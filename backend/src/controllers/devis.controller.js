@@ -4,6 +4,7 @@ const PDFDocument = require('pdfkit');
 const { QueryTypes } = require('sequelize');
 const { sequelize } = require('../config/database');
 const { ErreurMetier, repondreErreur } = require('../utils/erreursMetier');
+const { comptabiliserFacture } = require('../modules/comptabilite');
 const { filtreClient, ficheClientDe, refusAutreClient } = require('../permissions/proprietaire');
 
 exports.getAllDevis = async (req, res) => {
@@ -486,11 +487,9 @@ exports.convertirEnFacture = async (req, res) => {
       await q("UPDATE facture SET statut_document = 'emise' WHERE id_facture = :id", { id: facture.id_facture });
 
       // 6. Écriture comptable automatique, une seule fois par facture
-      const [cpt] = await q('SELECT comptabiliser_facture(:facture, :user) AS id_ecriture',
-        { facture: facture.id_facture, user: req.user.id_utilisateur });
-      const [ecr] = await q('SELECT numero FROM ecriture WHERE id_ecriture = :id', { id: cpt.id_ecriture });
+      const numeroEcriture = await comptabiliserFacture(q, facture.id_facture, req.user.id_utilisateur);
 
-      return { facture: { ...facture, statut_document: 'emise' }, lignes: lignesPdf, ecriture: ecr.numero };
+      return { facture: { ...facture, statut_document: 'emise' }, lignes: lignesPdf, ecriture: numeroEcriture };
     });
   } catch (error) {
     return repondreErreur(res, error, 'conversion facture');
@@ -519,7 +518,9 @@ exports.convertirEnFacture = async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message: `Facture ${resultat.facture.numero_facture} émise et comptabilisée (écriture ${resultat.ecriture})`
+    message: resultat.ecriture
+      ? `Facture ${resultat.facture.numero_facture} émise et comptabilisée (écriture ${resultat.ecriture})`
+      : `Facture ${resultat.facture.numero_facture} émise`
       + (emailEnvoye ? '' : ' — e-mail non envoyé'),
     data: { ...resultat.facture, numero_ecriture: resultat.ecriture, email_envoye: emailEnvoye }
   });

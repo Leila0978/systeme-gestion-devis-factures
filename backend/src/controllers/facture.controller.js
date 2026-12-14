@@ -4,6 +4,7 @@ const { filtreClient, refusAutreClient } = require('../permissions/proprietaire'
 const { QueryTypes } = require('sequelize');
 const { sequelize } = require('../config/database');
 const { ErreurMetier, repondreErreur } = require('../utils/erreursMetier');
+const { comptabiliserFacture } = require('../modules/comptabilite');
 
 exports.getAllFactures = async (req, res) => {
   try {
@@ -351,20 +352,18 @@ exports.creerNoteCredit = async (req, res) => {
       await q("UPDATE facture SET statut_document = 'emise' WHERE id_facture = :id", { id: note.id_facture });
 
       // 5. Écriture comptable automatique
-      const [cpt] = await q('SELECT comptabiliser_facture(:id, :user) AS id_ecriture',
-        { id: note.id_facture, user: req.user.id_utilisateur });
-      const [ecr] = await q('SELECT numero FROM ecriture WHERE id_ecriture = :id', { id: cpt.id_ecriture });
+      const numeroEcriture = await comptabiliserFacture(q, note.id_facture, req.user.id_utilisateur);
 
       // 6. Le client doit moins sur la facture d'origine
       await q(
         `UPDATE facture SET montant_restant = GREATEST(COALESCE(montant_restant, 0) - :ttc, 0)
          WHERE id_facture = :id`, { ttc, id: orig.id_facture });
 
-      return { numero, ht, tva, ttc, ecriture: ecr.numero, origine: orig.numero_facture };
+      return { numero, ht, tva, ttc, ecriture: numeroEcriture, origine: orig.numero_facture };
     });
     res.status(201).json({
       success: true,
-      message: `Note de crédit ${resultat.numero} émise sur ${resultat.origine} (−${resultat.ttc.toFixed(2)} € TVAC) et comptabilisée (écriture ${resultat.ecriture})`,
+      message: `Note de crédit ${resultat.numero} émise sur ${resultat.origine} (−${resultat.ttc.toFixed(2)} € TVAC)${resultat.ecriture ? ` et comptabilisée (écriture ${resultat.ecriture})` : ''}`,
       data: resultat
     });
   } catch (error) {
