@@ -152,16 +152,28 @@ const Devis = () => {
     fetchDevis();
   };
 
+  // ---- Facturation d'un devis accepté : acompte / avancement (%) ou solde ----------
+  const [facturation, setFacturation] = useState(null);   // { devis, reste, type, pourcentage }
   const convertir = async (id) => {
-    if (window.confirm('Convertir en facture ?')) {
-      try {
-        const res = await axios.post(`${API_URL}/devis/${id}/convertir-facture`, {}, config);
-        alert(res.data.message);
-      } catch (err) {
-        alert(messageErreur(err));
-      }
-      fetchDevis();
+    const d = devis.find(x => x.id_devis === id);
+    try {
+      const r = await axios.get(`${API_URL}/devis/${id}/reste`, config);
+      setFacturation({ devis: d, reste: r.data.data, type: r.data.data.factures.length ? 'solde' : 'acompte', pourcentage: 30 });
+    } catch (err) {
+      alert(messageErreur(err));
     }
+  };
+  const emettreFacture = async () => {
+    const f = facturation;
+    try {
+      const res = await axios.post(`${API_URL}/devis/${f.devis.id_devis}/convertir-facture`,
+        { type: f.type, pourcentage: f.type === 'solde' ? undefined : f.pourcentage }, config);
+      alert(res.data.message);
+      setFacturation(null);
+    } catch (err) {
+      alert(messageErreur(err));
+    }
+    fetchDevis();
   };
 
   const toggleDetails = (id) => {
@@ -506,7 +518,7 @@ const Devis = () => {
                         onClick={(e) => { e.stopPropagation(); convertir(d.id_devis); }} 
                         style={{ padding: '10px 20px', border: 'none', borderRadius: '6px', cursor: 'pointer', background: '#4caf50', color: 'white', fontWeight: 'bold' }}
                       >
-                        📑 Convertir en facture
+                        📑 Facturer
                       </button>
                     )}
                     <button 
@@ -530,6 +542,48 @@ const Devis = () => {
           </div>
         )}
       </div>
+
+      {facturation && (
+        <div className="fenetre-voile" onClick={() => setFacturation(null)}>
+          <div className="fenetre" role="dialog" aria-label="Facturer le devis" onClick={e => e.stopPropagation()}>
+            <h2>Facturer {facturation.devis.numero_devis}</h2>
+            <p className="discret">{facturation.devis.Client?.nom} {facturation.devis.Client?.prenom}</p>
+            <div className="resume-montants">
+              <div><span>Devis TVAC</span><strong>{euro(facturation.reste.devis_ttc)}</strong></div>
+              <div><span>Déjà facturé (net des notes de crédit)</span><strong>{euro(facturation.reste.net_facture)}</strong></div>
+              <div className="accent"><span>Reste à facturer</span><strong>{euro(facturation.reste.reste)}</strong></div>
+            </div>
+            {facturation.reste.factures.length > 0 && (
+              <ul className="liste-simple">
+                {facturation.reste.factures.map(f => (
+                  <li key={f.numero_facture}>
+                    {f.numero_facture} · {f.type_document === 'note_credit' ? 'note de crédit' : f.type_facture}{f.pourcentage ? ` ${parseFloat(f.pourcentage)} %` : ''} · {euro(f.montant_ttc)}
+                    {f.type_document === 'facture' && <> · reste à payer {euro(f.montant_restant)}</>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <fieldset className="choix-type">
+              <legend>Type de facture</legend>
+              {[['acompte', 'Acompte (un % du devis, avant les travaux)'], ['avancement', 'Avancement (un % du devis, pendant les travaux)'], ['solde', 'Solde (tout le reste à facturer)']].map(([v, l]) => (
+                <label key={v}><input type="radio" name="type" value={v} checked={facturation.type === v}
+                  onChange={() => setFacturation({ ...facturation, type: v })} /> {l}</label>
+              ))}
+            </fieldset>
+            {facturation.type !== 'solde' && (
+              <label className="champ">Pourcentage du devis
+                <input type="number" min="1" max="99" step="1" value={facturation.pourcentage}
+                  onChange={e => setFacturation({ ...facturation, pourcentage: e.target.value })} />
+                <span className="discret">≈ {euro(parseFloat(facturation.reste.devis_ttc) * (parseFloat(facturation.pourcentage) || 0) / 100)} TVAC (calcul exact taux par taux par le serveur)</span>
+              </label>
+            )}
+            <div className="fenetre-actions">
+              <button className="bouton secondaire" onClick={() => setFacturation(null)}>Annuler</button>
+              <button className="bouton" onClick={emettreFacture}>Émettre et comptabiliser</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

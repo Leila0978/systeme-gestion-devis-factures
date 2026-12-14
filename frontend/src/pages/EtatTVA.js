@@ -50,6 +50,13 @@ const EtatTVA = () => {
     }
   };
 
+  // L'état se recalcule tout seul quand on change l'année, la périodicité ou la période
+  useEffect(() => {
+    if (!peutLire || !/^\d{4}$/.test(String(annee))) return;
+    calculer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [annee, numero, periodicite]);
+
   const exporterCSV = async () => {
     try {
       const r = await axios.get(`${API_URL}/tva/etat`, { ...config, params: { annee, numero, periodicite, format: 'csv' }, responseType: 'blob' });
@@ -97,7 +104,6 @@ const EtatTVA = () => {
     <div style={s.page}>
       <div style={s.entete}>
         <div>
-          <a href="/dashboard" style={s.retour}>← Tableau de bord</a>
           <h1 style={s.titre}>État préparatoire de TVA</h1>
           <p style={s.sousTitre}>TVA due sur les ventes, TVA déductible sur les achats, et contrôle avec la comptabilité</p>
         </div>

@@ -7,6 +7,7 @@ const { autoriser } = require('../permissions/autoriser');
 router.get('/', autoriser('devis', 'L'), devisController.getAllDevis);           // lire (client : les siens)
 router.get('/taux', autoriser('devis', 'L'), devisController.listerTaux);          // taux proposés (21, 12, 6, 0 %)
 router.get('/:id', autoriser('devis', 'L'), devisController.getDevisById);
+router.get('/:id/reste', autoriser('devis', 'L'), devisController.resteAFacturer);   // reste à facturer
 router.post('/', autoriser('devis', 'C'), devisController.createDevis);          // créer (client : sa demande)
 router.put('/:id', autoriser('devis', 'M'), devisController.updateDevis);        // modifier
 router.delete('/:id', autoriser('devis', 'M'), devisController.deleteDevis);

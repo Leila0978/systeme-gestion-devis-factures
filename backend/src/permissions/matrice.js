@@ -31,6 +31,10 @@ const MATRICE = {
   devis:                 { super_admin: 'CLM', admin: 'CLM', comptable: 'L',   client: 'CL' },
   factures:              { super_admin: 'CL',  admin: 'CL',  comptable: 'L',   client: 'L'  },
   peppol:                { super_admin: 'CL',  admin: 'CL',  comptable: 'L',   client: ''   },
+  // Séparation des tâches : l'admin émet la facture, le comptable confirme le paiement reçu
+  paiements:             { super_admin: 'CL',  admin: 'L',   comptable: 'CL',  client: ''   },
+  // Fournisseurs et factures d'achat (sans devis)
+  achats:                { super_admin: 'CL',  admin: 'CL',  comptable: 'CL',  client: ''   },
   produits:              { super_admin: 'CLM', admin: 'CLM', comptable: 'L',   client: 'L'  },
   // Plan comptable, journaux, paramètres TVA, périodes
   comptabilite:          { super_admin: 'L',   admin: 'L',   comptable: 'CLM', client: ''   },
@@ -49,6 +53,8 @@ const LIBELLES_RESSOURCES = {
   devis: 'Devis',
   factures: 'Factures',
   peppol: 'Envoi PEPPOL',
+  paiements: 'Paiements reçus',
+  achats: "Fournisseurs et factures d'achat",
   produits: 'Produits',
   comptabilite: 'Comptabilité',
   ecritures: 'Écritures',

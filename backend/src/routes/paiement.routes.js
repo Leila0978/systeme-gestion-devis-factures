@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
+const c = require('../controllers/paiement.controller');
 const { autoriser } = require('../permissions/autoriser');
 
-router.get('/', autoriser('factures', 'L'), async (req, res) => {
-  res.json({ success: true, data: [], message: 'Paiements endpoint' });
-});
+// Droits lus dans permissions/matrice.js (ligne « paiements »)
+router.get('/', autoriser('paiements', 'L'), c.lister);   // ?facture=ID pour une seule facture
 
 module.exports = router;

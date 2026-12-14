@@ -339,6 +339,23 @@ async function generatePDFBuffer(facture, lignes) {
  *   6. écriture VEN validée par comptabiliser_facture() (400 D / 700 C / 451 C).
  * L'e-mail est envoyé après la transaction : son échec n'annule pas la facture.
  */
+// Reste à facturer d'un devis accepté (≠ reste à payer) et factures déjà émises dessus
+exports.resteAFacturer = async (req, res) => {
+  try {
+    const [r] = await sequelize.query(
+      `SELECT devis_ttc, avenants_ttc, net_facture, devis_ttc + avenants_ttc - net_facture AS reste
+       FROM v_reste_a_facturer WHERE id_devis = :id`,
+      { replacements: { id: req.params.id }, type: QueryTypes.SELECT });
+    const factures = await sequelize.query(
+      `SELECT numero_facture, type_document, type_facture, pourcentage, montant_ttc, montant_restant, statut_paiement
+       FROM facture WHERE id_devis = :id AND statut_document = 'emise' ORDER BY date_emission, id_facture`,
+      { replacements: { id: req.params.id }, type: QueryTypes.SELECT });
+    res.json({ success: true, data: { ...(r || { reste: 0 }), factures } });
+  } catch (error) {
+    repondreErreur(res, error, 'reste à facturer');
+  }
+};
+
 exports.convertirEnFacture = async (req, res) => {
   let resultat;
   try {
@@ -352,11 +369,18 @@ exports.convertirEnFacture = async (req, res) => {
       if (devis.statut !== 'accepte') {
         throw new ErreurMetier(422, "Le devis doit être accepté avant d'être facturé");
       }
-      const [deja] = await q(
-        `SELECT numero_facture FROM facture
-         WHERE id_devis = :id AND type_document = 'facture' AND statut_document = 'emise' LIMIT 1`,
+      // Type de facture demandé : acompte ou avancement (un pourcentage du devis) ou solde (le reste)
+      const type = ['acompte', 'avancement', 'solde'].includes(req.body.type) ? req.body.type : 'solde';
+      const pct = parseFloat(req.body.pourcentage);
+      if (type !== 'solde' && !(pct > 0 && pct < 100)) {
+        throw new ErreurMetier(422, 'Indiquez un pourcentage entre 0 et 100 %');
+      }
+      const [reste] = await q(
+        `SELECT devis_ttc + avenants_ttc - net_facture AS reste FROM v_reste_a_facturer WHERE id_devis = :id`,
         { id: devis.id_devis });
-      if (deja) throw new ErreurMetier(422, `Ce devis est déjà facturé (${deja.numero_facture})`);
+      if (!reste || parseFloat(reste.reste) <= 0) {
+        throw new ErreurMetier(422, 'Ce devis est entièrement facturé : il ne reste rien à facturer');
+      }
 
       const lignes = await q('SELECT * FROM ligne_devis WHERE id_devis = :id ORDER BY ordre, id_ligne_devis',
         { id: devis.id_devis });
@@ -371,36 +395,92 @@ exports.convertirEnFacture = async (req, res) => {
         { motif: `^F-${annee}-[0-9]+$` });
       const numero = `F-${annee}-${String(dernier.n + 1).padStart(3, '0')}`;
 
-      // 4. Montants à partir des lignes du devis, TVA taux par taux puis arrondie
-      const [calc] = await q(
-        `SELECT COALESCE(SUM(base),0) AS ht, COALESCE(SUM(ROUND(base * taux / 100, 2)),0) AS tva
-         FROM (SELECT t.taux, SUM(l.total_ligne) AS base
-               FROM ligne_devis l JOIN taux_tva t ON t.id_taux = l.id_taux
-               WHERE l.id_devis = :id GROUP BY l.id_taux, t.taux) x`,
+      // 4. Lignes et montants de la facture, TVA taux par taux puis arrondie (règle A.3.1)
+      const centimes = (v) => Math.round(parseFloat(v) * 100);
+      const [{ n: nbEmises }] = await q(
+        `SELECT COUNT(*)::INT AS n FROM facture WHERE id_devis = :id AND statut_document = 'emise'`,
         { id: devis.id_devis });
-      const remise = parseFloat(devis.remise || 0);
-      // Sans remise : montants des lignes. Avec remise globale : montants du devis (déjà remisés).
-      const ht = remise > 0 ? parseFloat(devis.montant_ht) : parseFloat(calc.ht);
-      const tva = remise > 0 ? parseFloat(devis.montant_tva) : parseFloat(calc.tva);
+      // Base HT du devis par taux (remise globale répartie au prorata de chaque taux)
+      const bases = await q(
+        `SELECT l.id_taux, t.taux, ROUND(SUM(l.total_ligne) * (1 - COALESCE(d.remise, 0) / 100), 2) AS base
+         FROM ligne_devis l JOIN taux_tva t ON t.id_taux = l.id_taux JOIN devis d ON d.id_devis = l.id_devis
+         WHERE l.id_devis = :id GROUP BY l.id_taux, t.taux, d.remise ORDER BY t.taux DESC`,
+        { id: devis.id_devis });
+
+      let copierLignesDuDevis = false;
+      let parTaux = [];                 // [{ id_taux, taux, base (centimes), libelle }]
+      if (type === 'solde' && nbEmises === 0) {
+        copierLignesDuDevis = true;     // facture unique : on reprend le détail des lignes du devis
+      } else if (type !== 'solde') {
+        const mot = type === 'acompte' ? 'Acompte' : 'Avancement';
+        parTaux = bases.map((b) => ({ id_taux: b.id_taux, taux: parseFloat(b.taux),
+          base: Math.round(centimes(b.base) * pct / 100),
+          libelle: `${mot} ${pct} % sur ${devis.numero_devis} (TVA ${parseFloat(b.taux)} %)` }));
+      } else {
+        // Solde après acompte ou avancement : par taux, base du devis − déjà facturé (+ notes de crédit)
+        const factures = await q(
+          `SELECT lf.id_taux, SUM(CASE WHEN f.type_document = 'facture' THEN lf.total_ligne ELSE -lf.total_ligne END) AS base
+           FROM ligne_facture lf JOIN facture f ON f.id_facture = lf.id_facture
+           WHERE f.id_devis = :id AND f.statut_document = 'emise' GROUP BY lf.id_taux`,
+          { id: devis.id_devis });
+        parTaux = bases.map((b) => {
+          const deja = factures.find((x) => x.id_taux === b.id_taux);
+          return { id_taux: b.id_taux, taux: parseFloat(b.taux),
+            base: centimes(b.base) - (deja ? centimes(deja.base) : 0),
+            libelle: `Solde de ${devis.numero_devis} (TVA ${parseFloat(b.taux)} %)` };
+        }).filter((l) => l.base > 0);
+      }
+
+      let ht; let tva; let remise = 0;
+      if (copierLignesDuDevis) {
+        const [calc] = await q(
+          `SELECT COALESCE(SUM(base),0) AS ht, COALESCE(SUM(ROUND(base * taux / 100, 2)),0) AS tva
+           FROM (SELECT t.taux, SUM(l.total_ligne) AS base
+                 FROM ligne_devis l JOIN taux_tva t ON t.id_taux = l.id_taux
+                 WHERE l.id_devis = :id GROUP BY l.id_taux, t.taux) x`,
+          { id: devis.id_devis });
+        remise = parseFloat(devis.remise || 0);
+        // Sans remise : montants des lignes. Avec remise globale : montants du devis (déjà remisés).
+        ht = remise > 0 ? parseFloat(devis.montant_ht) : parseFloat(calc.ht);
+        tva = remise > 0 ? parseFloat(devis.montant_tva) : parseFloat(calc.tva);
+      } else {
+        if (parTaux.length === 0) throw new ErreurMetier(422, 'Il ne reste rien à facturer sur ce devis');
+        ht = parTaux.reduce((s, l) => s + l.base, 0) / 100;
+        tva = parTaux.reduce((s, l) => s + Math.round(l.base * l.taux / 100), 0) / 100;
+      }
       const ttc = Math.round((ht + tva) * 100) / 100;
 
-      // 3. Facture en brouillon, puis copie des lignes
+      // 3. Facture en brouillon, puis ses lignes
       const [facture] = await q(
         `INSERT INTO facture (numero_facture, date_emission, date_echeance, montant_ht, montant_tva,
             montant_ttc, montant_restant, remise, id_client, id_devis, id_utilisateur,
-            type_document, type_facture, statut_document)
+            type_document, type_facture, pourcentage, statut_document)
          VALUES (:numero, CURRENT_TIMESTAMP, CURRENT_DATE + 30, :ht, :tva, :ttc, :ttc, :remise,
-            :client, :devis, :user, 'facture', 'solde', 'brouillon')
+            :client, :devis, :user, 'facture', :type, :pct, 'brouillon')
          RETURNING *`,
         { numero, ht, tva, ttc, remise, client: devis.id_client, devis: devis.id_devis,
-          user: req.user.id_utilisateur });
-      await q(
-        `INSERT INTO ligne_facture (ordre, quantite, prix_unitaire, tva, description_personnalisee,
-            id_facture, id_prestation, intitule, unite, classification, id_taux)
-         SELECT ordre, quantite, prix_unitaire, tva, description_personnalisee,
-            :facture, id_prestation, intitule, unite, classification, id_taux
-         FROM ligne_devis WHERE id_devis = :devis`,
-        { facture: facture.id_facture, devis: devis.id_devis });
+          user: req.user.id_utilisateur, type, pct: type === 'solde' ? null : pct });
+      let lignesPdf = lignes;
+      if (copierLignesDuDevis) {
+        await q(
+          `INSERT INTO ligne_facture (ordre, quantite, prix_unitaire, tva, description_personnalisee,
+              id_facture, id_prestation, intitule, unite, classification, id_taux)
+           SELECT ordre, quantite, prix_unitaire, tva, description_personnalisee,
+              :facture, id_prestation, intitule, unite, classification, id_taux
+           FROM ligne_devis WHERE id_devis = :devis`,
+          { facture: facture.id_facture, devis: devis.id_devis });
+      } else {
+        let ordre = 0;
+        for (const l of parTaux) {
+          ordre += 1;
+          await q(
+            `INSERT INTO ligne_facture (ordre, quantite, prix_unitaire, tva, description_personnalisee,
+                intitule, id_facture, id_taux)
+             VALUES (:ordre, 1, :prix, :taux, :libelle, :libelle, :facture, :id_taux)`,
+            { ordre, prix: l.base / 100, taux: l.taux, libelle: l.libelle, facture: facture.id_facture, id_taux: l.id_taux });
+        }
+        lignesPdf = parTaux.map((l) => ({ description_personnalisee: l.libelle, quantite: 1, prix_unitaire: l.base / 100 }));
+      }
 
       // 5. Émission : le trigger refuse si les montants ne correspondent pas aux lignes
       await q("UPDATE facture SET statut_document = 'emise' WHERE id_facture = :id", { id: facture.id_facture });
@@ -410,7 +490,7 @@ exports.convertirEnFacture = async (req, res) => {
         { facture: facture.id_facture, user: req.user.id_utilisateur });
       const [ecr] = await q('SELECT numero FROM ecriture WHERE id_ecriture = :id', { id: cpt.id_ecriture });
 
-      return { facture: { ...facture, statut_document: 'emise' }, lignes, ecriture: ecr.numero };
+      return { facture: { ...facture, statut_document: 'emise' }, lignes: lignesPdf, ecriture: ecr.numero };
     });
   } catch (error) {
     return repondreErreur(res, error, 'conversion facture');

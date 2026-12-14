@@ -11,6 +11,7 @@ export const MENU = [
   { chemin: '/collaborateurs', libelle: 'Collaborateurs', icone: '👔', ressource: 'utilisateurs', action: 'L' },
   { chemin: '/devis', libelle: 'Devis', icone: '📄', ressource: 'devis', action: 'L' },
   { chemin: '/factures', libelle: 'Factures', icone: '🧾', ressource: 'factures', action: 'L' },
+  { chemin: '/achats', libelle: 'Achats', icone: '🛒', ressource: 'achats', action: 'L' },
   { chemin: '/comptabilite', libelle: 'Comptabilité', icone: '📒', ressource: 'etats', action: 'L' },
   { chemin: '/tva', libelle: 'État de TVA', icone: '📈', ressource: 'etats', action: 'L' },
   { chemin: '/produits', libelle: 'Produits', icone: '☀️', ressource: 'produits', action: 'L' }

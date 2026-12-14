@@ -10,6 +10,7 @@ import Clients from './pages/Clients';
 import Collaborateurs from './pages/Collaborateurs';
 import EtatTVA from './pages/EtatTVA';
 import Comptabilite from './pages/Comptabilite';
+import Achats from './pages/Achats';
 // Étape 3 — partie B.1 : rôles et matrice des permissions
 import PageProtegee from './permissions/PageProtegee';
 import ComptesRoles from './permissions/ComptesRoles';
@@ -37,6 +38,7 @@ function App() {
           <Route path="/produits" element={<PageProtegee ressource="produits"><Produits /></PageProtegee>} />
           <Route path="/clients" element={<PageProtegee ressource="clients"><Clients /></PageProtegee>} />
           <Route path="/collaborateurs" element={<PageProtegee ressource="utilisateurs"><Collaborateurs /></PageProtegee>} />
+          <Route path="/achats" element={<PageProtegee ressource="achats"><Achats /></PageProtegee>} />
           <Route path="/comptabilite" element={<PageProtegee ressource="etats"><Comptabilite /></PageProtegee>} />
           <Route path="/tva" element={<PageProtegee ressource="etats"><EtatTVA /></PageProtegee>} />
           <Route path="/comptes" element={<PageProtegee ressource="utilisateurs"><ComptesRoles /></PageProtegee>} />

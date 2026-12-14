@@ -18,6 +18,25 @@ const Factures = () => {
   const peutCrediter = isAdmin && peut('factures', 'C');
   // Note de crédit : facture choisie, ses lignes, montant HT à créditer par ligne, motif
   const [nc, setNc] = useState(null);
+  // Paiement reçu : confirmé à la main par le comptable, avec sa date (séparation des tâches)
+  const peutEncaisser = peut('paiements', 'C');
+  const [paiement, setPaiement] = useState(null);   // { facture, date, montant, mode, reference }
+  // Date locale AAAA-MM-JJ (toISOString passe en UTC et recule d'un jour en Belgique)
+  const jourLocal = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  const ouvrirPaiement = (f) => setPaiement({ facture: f, date: [jourLocal(new Date()), f.date_emission ? jourLocal(f.date_emission) : ''].sort().pop(), // jamais avant la date de la facture
+    montant: parseFloat(f.montant_restant || 0).toFixed(2), mode: 'virement', reference: '' });
+  const enregistrerPaiement = async () => {
+    const p = paiement;
+    try {
+      const res = await axios.post(`${API_URL}/factures/${p.facture.id_facture}/paiement`,
+        { date: p.date, montant: p.montant, mode: p.mode, reference: p.reference }, config);
+      alert(res.data.message);
+      setPaiement(null);
+      fetchFactures();
+    } catch (err) {
+      alert(err.response?.data?.message || err.message);
+    }
+  };
 
   useEffect(() => {
     fetchFactures();
@@ -217,6 +236,7 @@ const Factures = () => {
                 <th>Date</th>
                 <th>Échéance</th>
                 <th className="num">Montant TVAC</th>
+                {isAdmin && <th className="num">Reste à payer</th>}
                 <th>Statut</th>
                 <th>Documents</th>
                 {isAdmin && <th>PEPPOL</th>}
@@ -224,7 +244,7 @@ const Factures = () => {
             </thead>
             <tbody>
               {triees.length === 0 ? (
-                <tr><td colSpan={isAdmin ? 8 : 6} className="vide">{isAdmin ? 'Aucune facture.' : "Vous n'avez pas encore de factures."}</td></tr>
+                <tr><td colSpan={isAdmin ? 9 : 6} className="vide">{isAdmin ? 'Aucune facture.' : "Vous n'avez pas encore de factures."}</td></tr>
               ) : triees.map(f => (
                 <tr key={f.id_facture}>
                   <td className="fort">
@@ -245,6 +265,9 @@ const Factures = () => {
                   <td>{dateFr(f.date_emission)}</td>
                   <td>{dateFr(f.date_echeance)}</td>
                   <td className="num fort">{f.type_document === 'note_credit' ? '−' : ''}{euro(f.montant_ttc || 0)}</td>
+                  {isAdmin && (
+                    <td className="num">{f.type_document === 'facture' && f.statut_document === 'emise' ? euro(f.montant_restant || 0) : '—'}</td>
+                  )}
                   <td>{getStatutBadge(f)}</td>
                   <td>
                     <div className="groupe-boutons">
@@ -252,6 +275,10 @@ const Factures = () => {
                       {isAdmin && (
                         <button className="bouton petit secondaire" onClick={() => downloadPeppolXML(f.id_facture, f.numero_facture)}
                           title="Télécharger le fichier XML UBL 2.1">XML</button>
+                      )}
+                      {peutEncaisser && f.type_document === 'facture' && f.statut_document === 'emise' && parseFloat(f.montant_restant || 0) > 0 && (
+                        <button className="bouton petit" onClick={() => ouvrirPaiement(f)}
+                          title="Enregistrer un paiement reçu (avec sa date)">Paiement</button>
                       )}
                       {peutCrediter && f.type_document === 'facture' && f.statut_document === 'emise' && (
                         <button className="bouton petit secondaire" onClick={() => ouvrirNoteCredit(f)}
@@ -341,6 +368,39 @@ const Factures = () => {
           </div>
         );
       })()}
+
+      {paiement && (
+        <div className="fenetre-voile" onClick={() => setPaiement(null)}>
+          <div className="fenetre" role="dialog" aria-label="Enregistrer un paiement" onClick={e => e.stopPropagation()}>
+            <h2>Paiement reçu sur {paiement.facture.numero_facture}</h2>
+            <p className="discret">{paiement.facture.Client?.nom} {paiement.facture.Client?.prenom}</p>
+            <div className="resume-montants">
+              <div><span>Facture TVAC</span><strong>{euro(paiement.facture.montant_ttc)}</strong></div>
+              <div className="accent"><span>Reste à payer (notes de crédit déduites)</span><strong>{euro(paiement.facture.montant_restant)}</strong></div>
+            </div>
+            <label className="champ">Date du paiement (date réelle, sur le relevé)
+              <input type="date" value={paiement.date} onChange={e => setPaiement({ ...paiement, date: e.target.value })} />
+            </label>
+            <label className="champ">Montant reçu (€)
+              <input type="number" min="0.01" step="0.01" value={paiement.montant} onChange={e => setPaiement({ ...paiement, montant: e.target.value })} />
+            </label>
+            <label className="champ">Mode
+              <select value={paiement.mode} onChange={e => setPaiement({ ...paiement, mode: e.target.value })}>
+                <option value="virement">Virement</option><option value="carte">Carte</option>
+                <option value="especes">Espèces</option><option value="cheque">Chèque</option>
+              </select>
+            </label>
+            <label className="champ">Référence (facultatif)
+              <input type="text" value={paiement.reference} placeholder="ex. communication du virement" onChange={e => setPaiement({ ...paiement, reference: e.target.value })} />
+            </label>
+            <p className="discret petit">L'écriture de banque (550 Banque au débit, 400 Clients au crédit) est créée à la date du paiement.</p>
+            <div className="fenetre-actions">
+              <button className="bouton secondaire" onClick={() => setPaiement(null)}>Annuler</button>
+              <button className="bouton" onClick={enregistrerPaiement}>Enregistrer le paiement</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
