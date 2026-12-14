@@ -219,6 +219,8 @@ exports.appliquerRemise = async (req, res) => {
 };
 
 async function generatePDFBuffer(facture, lignes) {
+  const [societe] = await sequelize.query('SELECT * FROM societe ORDER BY id_societe LIMIT 1', { type: QueryTypes.SELECT });
+  const soc = societe || {};
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ margin: 50 });
     const chunks = [];
@@ -227,11 +229,11 @@ async function generatePDFBuffer(facture, lignes) {
     doc.on('error', reject);
 
     // En-tête entreprise
-    doc.fontSize(24).fillColor('#667eea').text('Anneessens & Co', 50, 50);
+    doc.fontSize(24).fillColor('#667eea').text(soc.nom || 'Anneessens & Co', 50, 50);
     doc.fontSize(10).fillColor('#666').text('Solutions Panneaux Solaires', 50, 80);
-    doc.text('Place Anneessens 11', 50, 95);
-    doc.text('1000 Bruxelles', 50, 110);
-    doc.text('TVA: BE0123456789', 50, 125);
+    doc.text(soc.adresse || '', 50, 95);
+    doc.text(`${soc.code_postal || ''} ${soc.ville || ''}`.trim(), 50, 110);
+    doc.text(`TVA: ${soc.numero_tva || ''}`, 50, 125);
 
     // Titre FACTURE
     doc.fontSize(28).fillColor('#333').text('FACTURE', 400, 50);
@@ -322,7 +324,7 @@ async function generatePDFBuffer(facture, lignes) {
     yPos += 60;
     doc.fillColor('#666').fontSize(9);
     doc.text('Conditions de paiement: 30 jours', 50, yPos);
-    doc.text('IBAN: BE00 0000 0000 0000 - BIC: GEBABEBB', 50, yPos + 15);
+    doc.text(soc.iban ? `IBAN: ${soc.iban}` : 'IBAN: non renseigné', 50, yPos + 15);
     doc.text('Merci pour votre confiance!', 50, yPos + 35);
 
     doc.end();
