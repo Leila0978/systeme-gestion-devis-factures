@@ -5,11 +5,13 @@ const { autoriser } = require('../permissions/autoriser');
 
 // Droits lus dans permissions/matrice.js (ligne « devis »)
 router.get('/', autoriser('devis', 'L'), devisController.getAllDevis);           // lire (client : les siens)
+router.get('/taux', autoriser('devis', 'L'), devisController.listerTaux);          // taux proposés (21, 12, 6, 0 %)
 router.get('/:id', autoriser('devis', 'L'), devisController.getDevisById);
 router.post('/', autoriser('devis', 'C'), devisController.createDevis);          // créer (client : sa demande)
 router.put('/:id', autoriser('devis', 'M'), devisController.updateDevis);        // modifier
 router.delete('/:id', autoriser('devis', 'M'), devisController.deleteDevis);
 router.patch('/:id/statut', autoriser('devis', 'M'), devisController.updateStatut);
+router.patch('/:id/lignes/:idLigne/taux', autoriser('devis', 'M'), devisController.changerTauxLigne); // l'admin choisit le taux
 router.patch('/:id/remise', autoriser('devis', 'M'), devisController.appliquerRemise);
 router.post('/:id/convertir-facture', autoriser('factures', 'C'), devisController.convertirEnFacture);
 

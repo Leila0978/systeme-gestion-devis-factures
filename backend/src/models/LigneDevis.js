@@ -33,6 +33,10 @@ const LigneDevis = sequelize.define('LigneDevis', {
     type: DataTypes.INTEGER,
     allowNull: false
   },
+  id_taux: {
+    type: DataTypes.INTEGER,
+    allowNull: true
+  },
   id_prestation: {
     type: DataTypes.INTEGER,
     allowNull: true
