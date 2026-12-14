@@ -1,0 +1,10 @@
+{
+  "name": "anneessens-gestion",
+  "private": true,
+  "description": "Déploiement en ligne (Render) : un seul service qui sert l'API et le site compilé",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "npm --prefix backend install && npm --prefix frontend install && CI=false npm --prefix frontend run build",
+    "start": "npm --prefix backend start"
+  }
+}

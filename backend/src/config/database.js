@@ -2,12 +2,9 @@ const { Sequelize } = require('sequelize');
 require('dotenv').config();
 
 // Configuration de la connexion PostgreSQL
-const sequelize = new Sequelize({
-  host: process.env.DB_HOST || 'localhost',
-  port: process.env.DB_PORT || 5432,
-  database: process.env.DB_NAME || 'omc_db',
-  username: process.env.DB_USER || 'postgres',
-  password: process.env.DB_PASSWORD || '',
+// - En local : DB_HOST, DB_NAME, DB_USER… (backend/.env)
+// - En ligne (Render + Neon) : DATABASE_URL=postgresql://…?sslmode=require (connexion chiffrée SSL)
+const options = {
   dialect: 'postgres',
   logging: process.env.NODE_ENV === 'development' ? console.log : false,
   pool: {
@@ -20,7 +17,29 @@ const sequelize = new Sequelize({
     timestamps: false,
     freezeTableName: true
   }
-});
+};
+
+// sslmode/channel_binding de l'adresse Neon retirés : le SSL est réglé par dialectOptions ci-dessous
+const adresseEnLigne = () => {
+  const u = new URL(process.env.DATABASE_URL);
+  u.searchParams.delete('sslmode');
+  u.searchParams.delete('channel_binding');
+  return u.toString();
+};
+
+const sequelize = process.env.DATABASE_URL
+  ? new Sequelize(adresseEnLigne(), {
+      ...options,
+      dialectOptions: { ssl: { require: true, rejectUnauthorized: false } }
+    })
+  : new Sequelize({
+      ...options,
+      host: process.env.DB_HOST || 'localhost',
+      port: process.env.DB_PORT || 5432,
+      database: process.env.DB_NAME || 'omc_db',
+      username: process.env.DB_USER || 'postgres',
+      password: process.env.DB_PASSWORD || ''
+    });
 
 // Fonction pour tester la connexion
 const testConnection = async () => {

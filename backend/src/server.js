@@ -91,6 +91,16 @@ app.get('*', (req, res) => {
 const startServer = async () => {
   try {
     await testConnection();
+    // Version en ligne : pas de second terminal pour le simulateur PEPPOL → on le lance dans le même
+    // processus (port interne 4000) quand PEPPOL_SIMU_INTEGRE=1
+    if (process.env.PEPPOL_SIMU_INTEGRE === '1') {
+      const { demarrerPlateforme } = require('./peppol/plateforme-simulee');
+      const port = Number(process.env.PEPPOL_SIMU_PORT || 4000);
+      const p = await demarrerPlateforme({ port, cle: process.env.PEPPOL_API_KEY || 'cle-de-test', hote: '127.0.0.1' });
+      process.env.PEPPOL_API_URL = process.env.PEPPOL_API_URL || p.url;
+      process.env.PEPPOL_API_KEY = process.env.PEPPOL_API_KEY || 'cle-de-test';
+      console.log(`Plateforme PEPPOL simulée intégrée : ${p.url}`);
+    }
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`
 ╔════════════════════════════════════════╗
