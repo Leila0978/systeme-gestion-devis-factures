@@ -33,11 +33,12 @@ $psql = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
 & $psql -U postgres -d omc_integ -f b2_03_reference.sql
 & $psql -U postgres -d omc_integ -f b2_04_evolution_existant.sql
 & $psql -U postgres -d omc_integ -f b2_05_regles_metier.sql
+& $psql -U postgres -d omc_integ -f b2_11_paiement.sql
 & $psql -U postgres -d omc_integ -f 10_tva_etat.sql
 & $psql -U postgres -d omc_integ -f consultations_comptables.sql
 & $psql -U postgres -d omc_integ -f migrations/etape5_peppol.sql
 & $psql -U postgres -d omc_integ -f test/etape5_donnees_demo.sql
-& $psql -U postgres -d omc_integ -f test/jeu_demo_commun.sql
+& $psql -U postgres -d omc_integ -f test/scenario_prof.sql
 ```
 
 Aucune ligne ne doit afficher le mot `ERROR` (les lignes `NOTICE` sont normales). La ligne `DROP DATABASE` efface une ancienne base `omc_integ` : elle sert à repartir de zéro.
