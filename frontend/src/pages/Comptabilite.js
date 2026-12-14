@@ -14,7 +14,7 @@ const ONGLETS = [
   { id: 'bilan', libelle: 'Bilan' },
   { id: 'resultats', libelle: 'Compte de résultats' }
 ];
-const JOURNAUX = { '': 'Tous les journaux', VEN: 'Ventes (VEN)', ACH: 'Achats (ACH)', BAN: 'Banque (BAN)', OD: 'Opérations diverses (OD)' };
+const JOURNAUX = { '': 'Tous les journaux', VEN: 'Ventes (VEN)', ACH: 'Achats (ACH)', BAN: 'Banque (BAN)', OD: 'Opérations diverses (OD)', NCV: 'Notes de crédit ventes (NCV)', NCA: 'Notes de crédit achats (NCA)' };
 
 const dateFr = (d) => (d ? new Date(d + 'T00:00:00').toLocaleDateString('fr-BE') : '');
 const n = (v) => parseFloat(v || 0);
