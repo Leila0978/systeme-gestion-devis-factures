@@ -52,6 +52,7 @@ const Facture = sequelize.define('Facture', {
   type_document: { type: DataTypes.STRING(15), defaultValue: 'facture' },
   statut_document: { type: DataTypes.STRING(10), defaultValue: 'brouillon' },
   id_facture_corrigee: { type: DataTypes.INTEGER, allowNull: true },
+  motif: { type: DataTypes.TEXT, allowNull: true },   // motif obligatoire d'une note de crédit
   conditions_paiement: {
     type: DataTypes.TEXT,
     allowNull: true
