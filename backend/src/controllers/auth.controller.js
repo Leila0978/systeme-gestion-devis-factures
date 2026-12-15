@@ -3,6 +3,7 @@ const { Op } = require('sequelize');
 const { Utilisateur, Client } = require('../models');
 const { creerJeton } = require('../permissions/jeton');
 const { droitsDuRole } = require('../permissions/matrice');
+const { tvaBelgeValide } = require('../peppol/identifiants');
 
 // Jeton : durée réglée par JWT_EXPIRES_IN dans .env (8 h par défaut, au lieu de 30 jours)
 const generateToken = (id) => creerJeton(id);
@@ -12,8 +13,14 @@ exports.register = async (req, res) => {
     // « role » est volontairement ignoré : l'inscription publique crée TOUJOURS un client (B.1.1).
     // Les comptes internes (admin, comptable, super-admin) sont créés par le super-admin.
     const { nom, prenom, email, mot_de_passe, telephone, adresse, ville, code_postal, numero_tva, type_client } = req.body;
-
+    // Même règle que l'écran Clients : une entreprise doit avoir un numéro de TVA valide
+    if (type_client === 'professionnel') {
+      const t = String(numero_tva || '').replace(/[\s.\-]/g, '').toUpperCase();
+      if (!t) return res.status(422).json({ success: false, message: 'Un client professionnel doit avoir un numéro de TVA.' });
+      if (t.startsWith('BE') && !tvaBelgeValide(t)) return res.status(422).json({ success: false, message: 'Numéro de TVA belge invalide (format attendu : BE0123456749).' });
+    }
     const existingUser = await Utilisateur.findOne({ where: { email } });
+    
     if (existingUser) {
       return res.status(422).json({ success: false, message: 'Cet email est déjà utilisé' });
     }
