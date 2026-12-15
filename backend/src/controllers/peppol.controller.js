@@ -1,6 +1,6 @@
 /**
  * Contrôleur PEPPOL — Étape 5.
- * Remplace l'ancien envoi simulé « toujours réussi » (gardé dans sauvegarde-avant-etape5/).
+ * Remplace l'ancien envoi simulé « toujours réussi » (voir l'historique Git).
  * Toute la logique est dans backend/src/peppol/ : ce fichier ne fait que traduire
  * les réponses du service en HTTP, au format habituel du projet { success, message, data }.
  */

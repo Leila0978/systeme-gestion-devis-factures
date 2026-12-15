@@ -19,7 +19,6 @@
 - `backend/src/controllers/peppol.controller.js` et `backend/src/routes/peppol.routes.js` : nouvelles routes.
 - `frontend/src/pages/Factures.js` : le bouton PEPPOL affiche le vrai statut et les messages du serveur.
 - `backend/tests/peppol/` : 18 essais automatisés et leur jeu de données.
-- Les anciens fichiers modifiés sont gardés dans `sauvegarde-avant-etape5/`.
 
 ## Lancer
 
