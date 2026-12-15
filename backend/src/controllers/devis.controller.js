@@ -4,6 +4,7 @@ const PDFDocument = require('pdfkit');
 const { QueryTypes } = require('sequelize');
 const { sequelize } = require('../config/database');
 const { ErreurMetier, repondreErreur } = require('../utils/erreursMetier');
+const { comptabiliserFacture } = require('../modules/comptabilite');
 const { filtreClient, ficheClientDe, refusAutreClient } = require('../permissions/proprietaire');
 
 exports.getAllDevis = async (req, res) => {
@@ -218,6 +219,8 @@ exports.appliquerRemise = async (req, res) => {
 };
 
 async function generatePDFBuffer(facture, lignes) {
+  const [societe] = await sequelize.query('SELECT * FROM societe ORDER BY id_societe LIMIT 1', { type: QueryTypes.SELECT });
+  const soc = societe || {};
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ margin: 50 });
     const chunks = [];
@@ -226,11 +229,11 @@ async function generatePDFBuffer(facture, lignes) {
     doc.on('error', reject);
 
     // En-tête entreprise
-    doc.fontSize(24).fillColor('#667eea').text('Anneessens & Co', 50, 50);
+    doc.fontSize(24).fillColor('#667eea').text(soc.nom || 'Anneessens & Co', 50, 50);
     doc.fontSize(10).fillColor('#666').text('Solutions Panneaux Solaires', 50, 80);
-    doc.text('Place Anneessens 11', 50, 95);
-    doc.text('1000 Bruxelles', 50, 110);
-    doc.text('TVA: BE0123456789', 50, 125);
+    doc.text(soc.adresse || '', 50, 95);
+    doc.text(`${soc.code_postal || ''} ${soc.ville || ''}`.trim(), 50, 110);
+    doc.text(`TVA: ${soc.numero_tva || ''}`, 50, 125);
 
     // Titre FACTURE
     doc.fontSize(28).fillColor('#333').text('FACTURE', 400, 50);
@@ -321,7 +324,7 @@ async function generatePDFBuffer(facture, lignes) {
     yPos += 60;
     doc.fillColor('#666').fontSize(9);
     doc.text('Conditions de paiement: 30 jours', 50, yPos);
-    doc.text('IBAN: BE00 0000 0000 0000 - BIC: GEBABEBB', 50, yPos + 15);
+    doc.text(soc.iban ? `IBAN: ${soc.iban}` : 'IBAN: non renseigné', 50, yPos + 15);
     doc.text('Merci pour votre confiance!', 50, yPos + 35);
 
     doc.end();
@@ -486,11 +489,9 @@ exports.convertirEnFacture = async (req, res) => {
       await q("UPDATE facture SET statut_document = 'emise' WHERE id_facture = :id", { id: facture.id_facture });
 
       // 6. Écriture comptable automatique, une seule fois par facture
-      const [cpt] = await q('SELECT comptabiliser_facture(:facture, :user) AS id_ecriture',
-        { facture: facture.id_facture, user: req.user.id_utilisateur });
-      const [ecr] = await q('SELECT numero FROM ecriture WHERE id_ecriture = :id', { id: cpt.id_ecriture });
+      const numeroEcriture = await comptabiliserFacture(q, facture.id_facture, req.user.id_utilisateur);
 
-      return { facture: { ...facture, statut_document: 'emise' }, lignes: lignesPdf, ecriture: ecr.numero };
+      return { facture: { ...facture, statut_document: 'emise' }, lignes: lignesPdf, ecriture: numeroEcriture };
     });
   } catch (error) {
     return repondreErreur(res, error, 'conversion facture');
@@ -519,7 +520,9 @@ exports.convertirEnFacture = async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message: `Facture ${resultat.facture.numero_facture} émise et comptabilisée (écriture ${resultat.ecriture})`
+    message: resultat.ecriture
+      ? `Facture ${resultat.facture.numero_facture} émise et comptabilisée (écriture ${resultat.ecriture})`
+      : `Facture ${resultat.facture.numero_facture} émise`
       + (emailEnvoye ? '' : ' — e-mail non envoyé'),
     data: { ...resultat.facture, numero_ecriture: resultat.ecriture, email_envoye: emailEnvoye }
   });

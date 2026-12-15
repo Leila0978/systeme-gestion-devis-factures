@@ -78,7 +78,11 @@ const peut = (role, ressource, action) =>
 
 const droitsDuRole = (role) => {
   const droits = {};
-  Object.keys(MATRICE).forEach((r) => { droits[r] = MATRICE[r][role] || ''; });
+  const compta = require('../modules/comptabilite');
+  Object.keys(MATRICE).forEach((r) => {
+    // Module comptable coupé : ces ressources n'ont plus aucun droit, les menus disparaissent
+    droits[r] = (!compta.actif() && compta.RESSOURCES_COMPTABLES.includes(r)) ? '' : (MATRICE[r][role] || '');
+  });
   return droits;
 };
 

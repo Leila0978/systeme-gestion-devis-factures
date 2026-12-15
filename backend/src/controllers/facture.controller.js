@@ -4,6 +4,7 @@ const { filtreClient, refusAutreClient } = require('../permissions/proprietaire'
 const { QueryTypes } = require('sequelize');
 const { sequelize } = require('../config/database');
 const { ErreurMetier, repondreErreur } = require('../utils/erreursMetier');
+const { comptabiliserFacture } = require('../modules/comptabilite');
 
 exports.getAllFactures = async (req, res) => {
   try {
@@ -60,6 +61,9 @@ exports.generatePDF = async (req, res) => {
       devisInfo = await Devis.findByPk(facture.id_devis);   // pour la raison de la remise
     }
 
+    const [societe] = await sequelize.query('SELECT * FROM societe ORDER BY id_societe LIMIT 1', { type: QueryTypes.SELECT });
+    const soc = societe || {};
+
     const doc = new PDFDocument({ margin: 50 });
 
     res.setHeader('Content-Type', 'application/pdf');
@@ -69,11 +73,11 @@ exports.generatePDF = async (req, res) => {
     const titre = estNote ? 'NOTE DE CREDIT' : 'FACTURE';
 
     // En-tête entreprise
-    doc.fontSize(24).fillColor('#667eea').text('Anneessens & Co', 50, 50);
+    doc.fontSize(24).fillColor('#667eea').text(soc.nom || 'Anneessens & Co', 50, 50);
     doc.fontSize(10).fillColor('#666').text('Solutions Panneaux Solaires', 50, 80);
-    doc.text('Place Anneessens 11', 50, 95);
-    doc.text('1000 Bruxelles', 50, 110);
-    doc.text('TVA: BE0123456789', 50, 125);
+    doc.text(soc.adresse || '', 50, 95);
+    doc.text(`${soc.code_postal || ''} ${soc.ville || ''}`.trim(), 50, 110);
+    doc.text(`TVA: ${soc.numero_tva || ''}`, 50, 125);
 
     // Titre FACTURE
     if (estNote) doc.fontSize(20).fillColor('#333').text(titre, 330, 55, { width: 220, align: 'right', lineBreak: false });
@@ -210,7 +214,7 @@ exports.generatePDF = async (req, res) => {
       doc.text(`Ce montant est deduit de la facture ${origine?.numero_facture || ''}.`, 50, yPos);
     } else {
       doc.text('Conditions de paiement: 30 jours', 50, yPos);
-      doc.text('IBAN: BE00 0000 0000 0000 - BIC: GEBABEBB', 50, yPos + 15);
+      doc.text(soc.iban ? `IBAN: ${soc.iban}` : 'IBAN: non renseigné', 50, yPos + 15);
       doc.text('Merci pour votre confiance!', 50, yPos + 35);
     }
 
@@ -351,20 +355,18 @@ exports.creerNoteCredit = async (req, res) => {
       await q("UPDATE facture SET statut_document = 'emise' WHERE id_facture = :id", { id: note.id_facture });
 
       // 5. Écriture comptable automatique
-      const [cpt] = await q('SELECT comptabiliser_facture(:id, :user) AS id_ecriture',
-        { id: note.id_facture, user: req.user.id_utilisateur });
-      const [ecr] = await q('SELECT numero FROM ecriture WHERE id_ecriture = :id', { id: cpt.id_ecriture });
+      const numeroEcriture = await comptabiliserFacture(q, note.id_facture, req.user.id_utilisateur);
 
       // 6. Le client doit moins sur la facture d'origine
       await q(
         `UPDATE facture SET montant_restant = GREATEST(COALESCE(montant_restant, 0) - :ttc, 0)
          WHERE id_facture = :id`, { ttc, id: orig.id_facture });
 
-      return { numero, ht, tva, ttc, ecriture: ecr.numero, origine: orig.numero_facture };
+      return { numero, ht, tva, ttc, ecriture: numeroEcriture, origine: orig.numero_facture };
     });
     res.status(201).json({
       success: true,
-      message: `Note de crédit ${resultat.numero} émise sur ${resultat.origine} (−${resultat.ttc.toFixed(2)} € TVAC) et comptabilisée (écriture ${resultat.ecriture})`,
+      message: `Note de crédit ${resultat.numero} émise sur ${resultat.origine} (−${resultat.ttc.toFixed(2)} € TVAC)${resultat.ecriture ? ` et comptabilisée (écriture ${resultat.ecriture})` : ''}`,
       data: resultat
     });
   } catch (error) {

@@ -4,7 +4,7 @@ Application de gestion pour une entreprise de panneaux solaires : clients, devis
 
 **Architecture trois tiers :** écrans React (navigateur, aussi sur téléphone) → serveur Node.js / Express (l'API : droits et règles) → base PostgreSQL. Le serveur parle aussi à deux services extérieurs : le service e-mail et la plateforme PEPPOL de test.
 
-Ce guide a été suivi et vérifié le 14/12/2026 sur Windows, avec la version de `main`.
+Ce guide a été suivi et vérifié le 14/12/2026 sur Windows, avec la version de `main`. Pour un Mac, voir la section 10.
 
 ## 1. Prérequis
 
@@ -113,3 +113,43 @@ Le lien marche tant que le PC reste allumé et que ce terminal reste ouvert ; il
 ```
 
 Garder les fichiers de sauvegarde hors du serveur.
+
+## 10. Installation sur Mac
+
+Installation vérifiée sur Mac le 14/12/2026 (PostgreSQL 17). Le script `install-mac.sh` remplace les étapes 2 et 3 : il crée la base `omc_integ`, charge les scripts SQL, crée `backend/.env` et lance `npm install`.
+
+**Prérequis :** Node.js (version LTS), Git et PostgreSQL (installeur EDB, ou `brew install postgresql@16`).
+
+**1. Récupérer le projet**
+
+```bash
+git clone https://github.com/Leila0978/systeme-gestion-devis-factures.git
+cd systeme-gestion-devis-factures
+```
+
+**2. Lancer l'installation.** Le Terminal du Mac utilise zsh. Saisir d'abord le mot de passe PostgreSQL (rien ne s'affiche en le tapant), puis lancer le script. Ce sont deux commandes à coller l'une après l'autre, pas ensemble :
+
+```zsh
+read -s "PGPASSWORD?Mot de passe PostgreSQL : "
+```
+
+```zsh
+export PGPASSWORD
+PGUSER=postgres PATH="/Library/PostgreSQL/17/bin:$PATH" bash install-mac.sh
+```
+
+Le message final doit être « Installation terminée ». Le `PATH=...` sert seulement avec l'installeur EDB ; avec Homebrew, l'enlever. Il faut écrire `bash install-mac.sh` et non `./install-mac.sh` (le fichier n'est pas exécutable).
+
+**3. Mot de passe dans `backend/.env`.** Le script laisse `DB_PASSWORD=` vide : l'ouvrir et écrire le mot de passe PostgreSQL après le signe `=`. `JWT_SECRET` est déjà généré. Pour l'envoi d'e-mails, ajouter `EMAIL_USER` et `EMAIL_PASSWORD` comme à la section 3. Ce fichier ne doit jamais être envoyé sur GitHub.
+
+**4. Lancer l'application.** Suivre les sections 4 et 5 avec `npm` à la place de `npm.cmd` : un onglet du Terminal par commande (Cmd + T pour en ouvrir un). Le module comptable peut être coupé avec `MODULE_COMPTABLE=0` dans `backend/.env` (voir `docs/MODULE-COMPTABLE.md`).
+
+**En cas de problème sur Mac**
+
+| Message ou symptôme | Cause | Solution |
+|---|---|---|
+| « psql introuvable » | `psql` n'est pas dans le PATH | Garder `PATH="/Library/PostgreSQL/17/bin:$PATH"` devant la commande, ou `brew install postgresql@16` |
+| « permission denied » sur `./install-mac.sh` | Le fichier n'est pas exécutable | Écrire `bash install-mac.sh` |
+| « no coprocess » avec `read -p` | zsh ne connaît pas cette option | Utiliser `read -s "PGPASSWORD?..."` comme ci-dessus |
+| Le script échoue avec l'utilisateur du Mac | Il utilise le nom du Mac comme utilisateur PostgreSQL | Ajouter `PGUSER=postgres` devant la commande |
+| « EADDRINUSE » sur le port 5000 | Le Mac utilise ce port pour AirPlay | Réglages Système > Général > AirDrop et Handoff > désactiver « Récepteur AirPlay » (à réactiver ensuite si besoin) |

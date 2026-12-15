@@ -8,6 +8,7 @@
     "dev": "nodemon src/server.js",
     "test": "jest --coverage",
     "test:b1": "jest tests/b1-acces.test.js --runInBand --forceExit --verbose",
+    "test:compta": "jest tests/compta.api.test.js --runInBand --forceExit --verbose",
     "test:tva": "jest tests/tva.unit.test.js tests/tva.api.test.js --runInBand --forceExit",
     "test:peppol": "node --test --test-reporter=spec tests/peppol/essais-peppol.js",
     "test:peppyrus": "node --test --test-reporter=spec tests/peppol/essais-peppyrus.js",
