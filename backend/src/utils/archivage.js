@@ -53,9 +53,12 @@ async function archiverFacture(idFacture, idUtilisateur = null) {
   if (!f || f.statut_document !== 'emise') return null;   // un brouillon ne s'archive pas
   const pdf = await pdfFacture(idFacture);
   const xml = await xmlPourArchive(idFacture);
+  // Le numéro et les montants de l'émission sont gardés aussi : v_controle_archives les compare à la base
   await sequelize.query(
-    `INSERT INTO archive_facture (id_facture, pdf, pdf_sha256, xml, xml_sha256, archive_par)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO archive_facture (id_facture, pdf, pdf_sha256, xml, xml_sha256, archive_par,
+                                  numero_facture, montant_ht, montant_tva, montant_ttc)
+     SELECT $1, $2, $3, $4, $5, $6, numero_facture, montant_ht, montant_tva, montant_ttc
+     FROM facture WHERE id_facture = $1
      ON CONFLICT (id_facture) DO NOTHING`,   // deux téléchargements simultanés : une seule archive
     { bind: [idFacture, pdf, sha256(pdf), xml, xml === null ? null : sha256(xml), idUtilisateur] });
   return lireArchive(idFacture);
@@ -78,4 +81,29 @@ async function verifierArchive(idFacture) {
   };
 }
 
-module.exports = { archiverFacture, lireArchive, verifierArchive, sha256 };
+/**
+ * Cohérence base ↔ archive de toutes les factures archivées :
+ * Map(id_facture → 'ok' | 'alerte' | 'archive_alteree').
+ * 'alerte' : la facture a été modifiée dans la base après son émission (l'archive fait foi).
+ */
+async function controlerArchives() {
+  try {
+    const lignes = await sequelize.query('SELECT id_facture, integrite FROM v_controle_archives', { type: QueryTypes.SELECT });
+    return new Map(lignes.map((l) => [l.id_facture, l.integrite]));
+  } catch (e) {
+    return new Map();   // migration pas encore lancée
+  }
+}
+
+/** Au démarrage : archive les factures émises qui ne le sont pas encore (données de démo…). */
+async function archiverManquantes() {
+  const ids = await sequelize.query(
+    `SELECT f.id_facture FROM facture f
+     WHERE f.statut_document = 'emise'
+       AND NOT EXISTS (SELECT 1 FROM archive_facture a WHERE a.id_facture = f.id_facture)`,
+    { type: QueryTypes.SELECT });
+  for (const { id_facture } of ids) await archiverFacture(id_facture);
+  return ids.length;
+}
+
+module.exports = { archiverFacture, lireArchive, verifierArchive, controlerArchives, archiverManquantes, sha256 };

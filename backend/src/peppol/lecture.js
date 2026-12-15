@@ -148,4 +148,19 @@ async function lireFacture(db, idFacture) {
   };
 }
 
-module.exports = { lireFacture, lireVendeur, codePays, codeUnite };
+/** XML figé à l'émission (table archive_facture), ou null : prioritaire sur un XML reconstruit. */
+async function lireXmlArchive(db, idFacture) {
+  const { rows: t } = await db.query("SELECT to_regclass('archive_facture') AS t");
+  if (!t[0].t) return null;
+  const { rows } = await db.query(
+    "SELECT xml, encode(sha256(convert_to(xml, 'UTF8')), 'hex') = xml_sha256 AS ok FROM archive_facture WHERE id_facture = $1", [idFacture]);
+  if (!rows.length || rows[0].xml === null) return null;
+  if (!rows[0].ok) {
+    const e = new Error("L'archive XML de cette facture a été altérée : empreinte différente.");
+    e.archiveAlteree = true;
+    throw e;
+  }
+  return rows[0].xml;
+}
+
+module.exports = { lireXmlArchive, lireFacture, lireVendeur, codePays, codeUnite };

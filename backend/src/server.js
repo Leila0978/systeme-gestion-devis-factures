@@ -114,6 +114,13 @@ const startServer = async () => {
 ║   🔗 PEPPOL: Activé                    ║
 ╚════════════════════════════════════════╝
       `);
+      // Archivage : les factures émises pas encore archivées (données de démo…) le sont tout de suite,
+      // pour que l'archive garde leur état d'émission avant toute modification
+      if (process.env.NODE_ENV !== 'test') {
+        require('./utils/archivage').archiverManquantes()
+          .then((n) => { if (n) console.log(`🗄️  ${n} facture(s) archivée(s)`); })
+          .catch((e) => console.error('Archivage au démarrage :', e.message));
+      }
     });
   } catch (error) {
     console.error('❌ Erreur au démarrage:', error);

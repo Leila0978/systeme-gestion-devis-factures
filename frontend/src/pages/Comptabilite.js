@@ -7,13 +7,15 @@ import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import { euro } from '../utils/format';
 import { peut } from '../permissions/droits';
+import PlanComptable from '../components/PlanComptable';
 
 const ONGLETS = [
   { id: 'journaux', libelle: 'Journaux' },
   { id: 'grand-livre', libelle: 'Grand livre' },
   { id: 'balance', libelle: 'Balance' },
   { id: 'bilan', libelle: 'Bilan' },
-  { id: 'resultats', libelle: 'Compte de résultats' }
+  { id: 'resultats', libelle: 'Compte de résultats' },
+  { id: 'plan', libelle: 'Plan comptable' }
 ];
 const JOURNAUX = { '': 'Tous les journaux', VEN: 'Ventes (VEN)', ACH: 'Achats (ACH)', BAN: 'Banque (BAN)', OD: 'Opérations diverses (OD)', NCV: 'Notes de crédit ventes (NCV)', NCA: 'Notes de crédit achats (NCA)' };
 
@@ -229,7 +231,7 @@ export default function Comptabilite() {
       )}
 
       <div className="contenu-page" style={{ padding: '12px 28px 28px' }}>
-        <div className="filtres masquer-impression">
+        {onglet !== 'plan' && <div className="filtres masquer-impression">
           <label>Exercice
             <select value={exercice} onChange={(e) => {
               setExercice(e.target.value);
@@ -305,7 +307,7 @@ export default function Comptabilite() {
               </select>
             </label>
           )}
-        </div>
+        </div>}
 
         <div className="onglets masquer-impression" role="tablist">
           {ONGLETS.map((o) => (
@@ -318,13 +320,15 @@ export default function Comptabilite() {
 
         <h2 className="titre-impression">
           {ONGLETS.find((o) => o.id === onglet).libelle}
-          {onglet === 'resultats'
+          {onglet === 'plan' ? '' : onglet === 'resultats'
             ? ` du ${dateFr(dateDebut)} au ${dateFr(dateFin)}`
             : ` au ${dateFr(date)}`}
         </h2>
 
         {erreur && <div className="alerte erreur">{erreur}</div>}
         {chargement && <div className="alerte">Chargement…</div>}
+
+        {onglet === 'plan' && <PlanComptable />}
 
         {!chargement && onglet === 'journaux' && (
           <section className="carte-section sans-marge">

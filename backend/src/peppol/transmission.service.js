@@ -9,7 +9,7 @@
  * (erreur PostgreSQL 23505) → 422. Un seul appel part vers la plateforme.
  */
 const crypto = require('node:crypto');
-const { lireFacture, lireVendeur } = require('./lecture');
+const { lireFacture, lireVendeur, lireXmlArchive } = require('./lecture');
 const { genererUbl } = require('./ubl');
 const { ErreurConnecteur } = require('./connecteur');
 const {
@@ -42,6 +42,16 @@ function creerServicePeppol({ pool, connecteur }) {
       throw e;
     } finally {
       client.release();
+    }
+  }
+
+  // L'archive est prioritaire, aussi pour PEPPOL
+  async function xmlFige(idFacture) {
+    try {
+      return await lireXmlArchive(pool, idFacture);
+    } catch (e) {
+      if (e.archiveAlteree) throw new ErreurPeppol(409, 'archive', e.message);
+      throw e;
     }
   }
 
@@ -124,7 +134,7 @@ function creerServicePeppol({ pool, connecteur }) {
 
     await c3Annuaire(connecteur, doc.client);                    // C3 (appel réseau, en dernier)
 
-    const xml = genererUbl(doc, vendeur);
+    const xml = (await xmlFige(idFacture)) ?? genererUbl(doc, vendeur);
     const sha = crypto.createHash('sha256').update(xml).digest('hex');
     const destinataire = `0208:${doc.client.numeroEntreprise}`;
 
@@ -212,7 +222,7 @@ function creerServicePeppol({ pool, connecteur }) {
     c1Professionnel(doc.client);
     c2NumeroEntreprise(doc.client);
     c4Coherence(doc);
-    return genererUbl(doc, vendeur);
+    return (await xmlFige(idFacture)) ?? genererUbl(doc, vendeur);
   }
 
   // ------------------------------------------------- table des transmissions

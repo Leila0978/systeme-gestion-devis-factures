@@ -7,6 +7,7 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { euro } from '../utils/format';
 import { peut } from '../permissions/droits';
+import ChoixCompte from '../components/ChoixCompte';
 
 const API = '/api/ecritures';
 const ligneVide = () => ({ compte: '', libelle: '', debit: '', credit: '' });
@@ -131,10 +132,7 @@ export default function Ecritures() {
               <div className="ligne-saisie lignes-ecriture discret petit"><span>Compte</span><span>Libellé (facultatif)</span><span>Débit (€)</span><span>Crédit (€)</span><span></span></div>
               {form.lignes.map((l, i) => (
                 <div key={i} className="ligne-saisie lignes-ecriture">
-                  <select aria-label="Compte" value={l.compte} onChange={(ev) => majLigne(i, 'compte', ev.target.value)}>
-                    <option value="">— Compte —</option>
-                    {comptes.map((c) => <option key={c.numero} value={c.numero}>{c.numero} {c.libelle}</option>)}
-                  </select>
+                  <ChoixCompte comptes={comptes} valeur={l.compte} onChange={(v) => majLigne(i, 'compte', v)} />
                   <input aria-label="Libellé de la ligne" placeholder="Libellé (facultatif)" value={l.libelle} onChange={(ev) => majLigne(i, 'libelle', ev.target.value)} />
                   <input aria-label="Débit" type="number" min="0" step="0.01" placeholder="Débit" value={l.debit} onChange={(ev) => majLigne(i, 'debit', ev.target.value)} />
                   <input aria-label="Crédit" type="number" min="0" step="0.01" placeholder="Crédit" value={l.credit} onChange={(ev) => majLigne(i, 'credit', ev.target.value)} />

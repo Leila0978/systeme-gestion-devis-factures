@@ -95,6 +95,9 @@ Depuis le dossier `backend` :
 npm.cmd run test:b1       # rôles et droits (partie 1)
 npm.cmd run test:compta   # paiement, note de crédit, balance, bilan (partie 2)
 npm.cmd run test:scenarios # scénarios complets : inscription, particulier, professionnel (23 tests)
+npm.cmd run test:ecritures # acompte, solde, notes de crédit vente et achat, amortissement, emprunt (18 tests)
+npm.cmd run test:archivage # archivage légal : PDF/XML figés, modification en base détectée (11 tests)
+npm.cmd run test:concordance # mêmes montants dans le PDF, le XML et la base (4 tests)
 npm.cmd run test:peppol   # PEPPOL (partie 5) ; psql doit être dans le PATH
 npm.cmd run test:tva      # calculs et état de TVA (partie 3)
 npm.cmd run test:peppyrus # connecteur Peppyrus, sans réseau : 6 essais

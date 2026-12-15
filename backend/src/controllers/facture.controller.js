@@ -1,6 +1,6 @@
 const { Facture, Client, Devis, LigneDevis } = require('../models');
 const { pdfFacture } = require('../utils/pdfFacture');
-const { archiverFacture, verifierArchive } = require('../utils/archivage');
+const { archiverFacture, verifierArchive, controlerArchives } = require('../utils/archivage');
 const { filtreClient, refusAutreClient } = require('../permissions/proprietaire');
 const { QueryTypes } = require('sequelize');
 const { sequelize } = require('../config/database');
@@ -16,7 +16,10 @@ exports.getAllFactures = async (req, res) => {
       include: [{ model: Client }],
       order: [['date_emission', 'DESC']]
     });
-    res.json({ success: true, data: factures });
+    // Cohérence avec l'archive : 'alerte' = modifiée dans la base après son émission
+    const integrite = await controlerArchives();
+    const data = factures.map((f) => ({ ...f.toJSON(), integrite: integrite.get(f.id_facture) || null }));
+    res.json({ success: true, data });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

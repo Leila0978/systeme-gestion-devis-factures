@@ -24,6 +24,9 @@ exports.register = async (req, res) => {
     if (existingUser) {
       return res.status(422).json({ success: false, message: 'Cet email est déjà utilisé' });
     }
+    // Fiche déjà créée par l'admin : le compte y est relié, pour que le client puisse accepter son devis.
+    // (En production, il faudrait d'abord vérifier l'adresse e-mail.)
+    const fiche = await Client.findOne({ where: { email } });
 
     const utilisateur = await Utilisateur.create({
       nom,
@@ -34,8 +37,10 @@ exports.register = async (req, res) => {
       role: 'client'
     });
 
-    let client = null;
-    {
+    let client = fiche;
+    if (fiche) {
+      await fiche.update({ id_utilisateur: utilisateur.id_utilisateur });
+    } else {
       client = await Client.create({
         nom,
         prenom,

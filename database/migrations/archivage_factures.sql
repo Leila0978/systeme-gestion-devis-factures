@@ -34,3 +34,33 @@ END $$;
 DROP TRIGGER IF EXISTS trg_archive_facture_figee ON archive_facture;
 CREATE TRIGGER trg_archive_facture_figee BEFORE UPDATE OR DELETE ON archive_facture
   FOR EACH ROW EXECUTE FUNCTION fn_archive_facture_figee();
+
+-- ---------------------------------------------------------------------
+-- Contrôle de cohérence base ↔ archive (demande du prof : « si je modifie
+-- le montant d'une facture directement dans la base, le logiciel doit le voir »).
+-- L'archive garde aussi le numéro et les montants tels qu'ils étaient à
+-- l'émission ; v_controle_archives les compare à la facture d'aujourd'hui.
+-- ---------------------------------------------------------------------
+ALTER TABLE archive_facture ADD COLUMN IF NOT EXISTS numero_facture VARCHAR(50);
+ALTER TABLE archive_facture ADD COLUMN IF NOT EXISTS montant_ht     NUMERIC(12,2);
+ALTER TABLE archive_facture ADD COLUMN IF NOT EXISTS montant_tva    NUMERIC(12,2);
+ALTER TABLE archive_facture ADD COLUMN IF NOT EXISTS montant_ttc    NUMERIC(12,2);
+
+CREATE OR REPLACE VIEW v_controle_archives AS
+SELECT a.id_facture,
+       a.numero_facture AS numero_archive,
+       f.numero_facture AS numero_actuel,
+       a.montant_ttc    AS montant_ttc_archive,
+       f.montant_ttc    AS montant_ttc_actuel,
+       CASE
+         WHEN encode(sha256(a.pdf), 'hex') <> a.pdf_sha256 THEN 'archive_alteree'
+         WHEN a.montant_ttc IS NULL THEN 'ok'                 -- archive d'avant ce contrôle
+         WHEN f.id_facture IS NULL
+           OR f.numero_facture IS DISTINCT FROM a.numero_facture
+           OR f.montant_ht  IS DISTINCT FROM a.montant_ht
+           OR f.montant_tva IS DISTINCT FROM a.montant_tva
+           OR f.montant_ttc IS DISTINCT FROM a.montant_ttc THEN 'alerte'
+         ELSE 'ok'
+       END AS integrite
+FROM archive_facture a
+LEFT JOIN facture f ON f.id_facture = a.id_facture;

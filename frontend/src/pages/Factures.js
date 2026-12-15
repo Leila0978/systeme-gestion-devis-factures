@@ -227,6 +227,12 @@ const Factures = () => {
       </div>
 
       <div className="contenu-page" style={{ padding: '12px 28px 28px' }}>
+        {isAdmin && factures.some(f => f.integrite === 'alerte' || f.integrite === 'archive_alteree') && (
+          <div className="alerte erreur" role="alert">
+            ⚠️ Facture(s) modifiée(s) dans la base après leur émission : {factures.filter(f => f.integrite === 'alerte' || f.integrite === 'archive_alteree').map(f => f.numero_facture).join(', ')}.
+            Le PDF téléchargé reste celui de l'émission (archive) : c'est lui qui fait foi.
+          </div>
+        )}
         <section className="carte-section sans-marge">
           <table className="tableau tableau-factures cartes-mobile">
             <thead>
@@ -267,7 +273,14 @@ const Factures = () => {
                   {isAdmin && (
                     <td data-label="Reste à payer" className="num">{f.type_document === 'facture' && f.statut_document === 'emise' ? euro(f.montant_restant || 0) : '—'}</td>
                   )}
-                  <td data-label="Statut">{getStatutBadge(f)}</td>
+                  <td data-label="Statut">
+                    {getStatutBadge(f)}
+                    {f.integrite === 'ok' && isAdmin && <div className="discret petit" title="PDF et XML figés à l'émission, empreinte SHA-256">🔒 Archivée</div>}
+                    {(f.integrite === 'alerte' || f.integrite === 'archive_alteree') && (
+                      <div className="petit" style={{ color: 'var(--erreur)', fontWeight: 600 }}
+                        title="La base ne correspond plus à l'archive d'émission : c'est l'archive qui fait foi">⚠️ Modifiée en base</div>
+                    )}
+                  </td>
                   <td data-label="Actions" className="cellule-actions">
                     <div className="groupe-boutons">
                       <button className="bouton petit secondaire" onClick={() => downloadPDF(f.id_facture, f.numero_facture)}>PDF</button>

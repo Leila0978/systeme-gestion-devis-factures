@@ -164,4 +164,24 @@ describe('Notes de crédit et anciennes factures', () => {
     expect((await telecharger(f.id_facture, ADM)).status).toBe(200);
     expect((await request(app).get(`/api/factures/${f.id_facture}/archive`).set(bearer(ADM))).body.data.archivee).toBe(true);
   });
+
+  test('A11 montant changé dans la base (triggers coupés) : la liste le signale, le PDF reste celui de l\'émission', async () => {
+    const avant = await telecharger(F1, ADM);
+    const [f] = await sql('SELECT montant_ttc FROM facture WHERE id_facture = :id', { id: F1 });
+    const modifier = (ttc) => sequelize.query(
+      `SET session_replication_role = replica;
+       UPDATE facture SET montant_ttc = ${Number(ttc)} WHERE id_facture = ${Number(F1)};
+       SET session_replication_role = DEFAULT;`);
+    await modifier(940);
+    try {
+      const liste = await request(app).get('/api/factures').set(bearer(ADM));
+      expect(liste.body.data.find((x) => x.id_facture === F1).integrite).toBe('alerte');
+      const apres = await telecharger(F1, ADM);
+      expect(sha256(apres.body)).toBe(sha256(avant.body));   // toujours le PDF archivé
+    } finally {
+      await modifier(f.montant_ttc);                         // on remet la base en état
+    }
+    const liste = await request(app).get('/api/factures').set(bearer(ADM));
+    expect(liste.body.data.find((x) => x.id_facture === F1).integrite).toBe('ok');
+  });
 });

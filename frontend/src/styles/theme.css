@@ -503,3 +503,14 @@ table { font-variant-numeric: tabular-nums; }
 .tableau-saisie-devis th:first-child { width: auto; }
 .tableau-saisie-devis td:first-child .champ-tableau { width: 100%; min-width: 200px; }
 .champ-tableau.qte { width: 70px; text-align: right; }
+
+/* Choix d'un compte du PCMN avec recherche (components/ChoixCompte.js) */
+.choix-compte { position: relative; min-width: 0; }
+.choix-compte input { text-overflow: ellipsis; background: var(--champ); color: var(--texte); }
+.choix-compte-liste { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; width: min(420px, 82vw); max-height: 260px; overflow-y: auto;
+  background: var(--carte); color: var(--texte); border: 1px solid var(--bord); border-radius: 10px; box-shadow: 0 10px 30px rgba(14, 42, 74, 0.22); }
+.choix-compte-classe { position: sticky; top: 0; padding: 7px 12px; background: var(--neutre); color: var(--texte-2); font-size: 12px; font-weight: 700; }
+[data-theme='sombre'] .choix-compte-classe { background: var(--bleu-pale); }
+.choix-compte-option { padding: 9px 12px; font-size: 14px; cursor: pointer; }
+.choix-compte-option.actif, .choix-compte-option:hover { background: var(--bleu-pale); }
+.champ-tableau.prix { width: 110px; text-align: right; }
