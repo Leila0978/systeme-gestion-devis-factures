@@ -73,7 +73,7 @@ Un terminal pour chacun, à laisser ouvert. Sous Windows, écrire `npm.cmd` et n
 | Comptable | comptable@omc.be | Comptable123! |
 | Client | jean.dupont@example.com | client123 |
 
-Contrôle : connecté en admin, le tableau de bord affiche 5 clients et 11 factures de démonstration.
+Contrôle : sur une base neuve, connecté en admin, le tableau de bord affiche 5 clients, 3 devis et 2 factures émises (montant dû : 1 185,80 €).
 
 ## 6. Tests automatiques
 
@@ -81,6 +81,7 @@ Depuis le dossier `backend` :
 
 ```powershell
 npm.cmd run test:b1       # rôles et droits (partie 1)
+npm.cmd run test:compta   # paiement, note de crédit, balance, bilan (partie 2)
 npm.cmd run test:peppol   # PEPPOL (partie 5) ; psql doit être dans le PATH
 npx jest tests/tva.unit.test.js   # calculs de TVA (partie 3)
 ```
