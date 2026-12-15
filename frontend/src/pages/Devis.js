@@ -168,6 +168,7 @@ const Devis = () => {
 
   // ---- Facturation d'un devis accepté : acompte / avancement (%) ou solde ----------
   const [facturation, setFacturation] = useState(null);   // { devis, reste, type, pourcentage }
+    const [envoiFacture, setEnvoiFacture] = useState(false);
   const convertir = async (id) => {
     const d = devis.find(x => x.id_devis === id);
     try {
@@ -178,6 +179,8 @@ const Devis = () => {
     }
   };
   const emettreFacture = async () => {
+        if (envoiFacture) return;
+    setEnvoiFacture(true);
     const f = facturation;
     try {
       const res = await axios.post(`${API_URL}/devis/${f.devis.id_devis}/convertir-facture`,
@@ -187,9 +190,9 @@ const Devis = () => {
     } catch (err) {
       alert(messageErreur(err));
     }
+        setEnvoiFacture(false);
     fetchDevis();
   };
-
   const toggleDetails = (id) => {
     setExpandedDevis(expandedDevis === id ? null : id);
   };
@@ -475,8 +478,8 @@ const Devis = () => {
             )}
             <div className="fenetre-actions">
               <button className="bouton secondaire" onClick={() => setFacturation(null)}>Annuler</button>
-              <button className="bouton" onClick={emettreFacture}>Émettre et comptabiliser</button>
-            </div>
+<button className="bouton" onClick={emettreFacture} disabled={envoiFacture}>{envoiFacture ? 'Émission en cours…' : 'Émettre et comptabiliser'}</button>           
+              </div>
           </div>
         </div>
       )}
