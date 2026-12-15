@@ -4,7 +4,7 @@ Application de gestion pour une entreprise de panneaux solaires : clients, devis
 
 **Architecture trois tiers :** écrans React (navigateur, aussi sur téléphone) → serveur Node.js / Express (l'API : droits et règles) → base PostgreSQL. Le serveur parle aussi à deux services extérieurs : le service e-mail et la plateforme PEPPOL de test.
 
-Ce guide a été suivi et vérifié le 14/12/2026 sur Windows, avec la version de `main`. Pour un Mac, voir la section 10.
+Ce guide a été suivi et vérifié le 15/12/2026 sur Windows, avec la version de `main`. Pour un Mac, voir la section 10.
 
 ## 1. Prérequis
 
@@ -31,15 +31,21 @@ $psql = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
 & $psql -U postgres -d omc_integ -f migrations/b1_roles_comptable.sql
 & $psql -U postgres -d omc_integ -f b2_02_tables_comptables.sql
 & $psql -U postgres -d omc_integ -f b2_03_reference.sql
+& $psql -U postgres -d omc_integ -f migrations/plan_comptable_pcmn.sql
 & $psql -U postgres -d omc_integ -f b2_04_evolution_existant.sql
 & $psql -U postgres -d omc_integ -f b2_05_regles_metier.sql
 & $psql -U postgres -d omc_integ -f b2_11_paiement.sql
 & $psql -U postgres -d omc_integ -f 10_tva_etat.sql
 & $psql -U postgres -d omc_integ -f consultations_comptables.sql
 & $psql -U postgres -d omc_integ -f migrations/journaux_notes_credit.sql
+& $psql -U postgres -d omc_integ -f migrations/solde_tva_ajustement.sql
+& $psql -U postgres -d omc_integ -f migrations/ecritures_acompte_achat.sql
 & $psql -U postgres -d omc_integ -f migrations/etape5_peppol.sql
+& $psql -U postgres -d omc_integ -f migrations/archivage_factures.sql
 & $psql -U postgres -d omc_integ -f test/etape5_donnees_demo.sql
 & $psql -U postgres -d omc_integ -f test/scenario_prof.sql
+& $psql -U postgres -d omc_integ -f test/donnees_bilan_annuel.sql
+& $psql -U postgres -d omc_integ -f ../deploiement/vendeur-peppyrus.sql
 ```
 
 Aucune ligne ne doit afficher le mot `ERROR` (les lignes `NOTICE` sont normales). La ligne `DROP DATABASE` efface une ancienne base `omc_integ` : elle sert à repartir de zéro.
@@ -79,7 +85,7 @@ Un terminal pour chacun, à laisser ouvert. Sous Windows, écrire `npm.cmd` et n
 | Comptable | comptable@omc.be | Comptable123! |
 | Client | jean.dupont@example.com | client123 |
 
-Contrôle : sur une base neuve, connecté en admin, le tableau de bord affiche 5 clients, 3 devis et 2 factures émises (montant dû : 1 210,00 €).
+Contrôle : sur une base neuve, connecté en admin, le tableau de bord affiche 7 clients, 10 devis et 11 factures émises (montant dû : 14 565,70 €).
 
 ## 6. Tests automatiques
 
@@ -88,13 +94,13 @@ Depuis le dossier `backend` :
 ```powershell
 npm.cmd run test:b1       # rôles et droits (partie 1)
 npm.cmd run test:compta   # paiement, note de crédit, balance, bilan (partie 2)
-npm.cmd run test:scenarios # scénarios complets : inscription, particulier, professionnel (18 étapes)
+npm.cmd run test:scenarios # scénarios complets : inscription, particulier, professionnel (23 tests)
 npm.cmd run test:peppol   # PEPPOL (partie 5) ; psql doit être dans le PATH
 npm.cmd run test:tva      # calculs et état de TVA (partie 3)
 npm.cmd run test:peppyrus # connecteur Peppyrus, sans réseau : 6 essais
 ```
 
-Les tests créent leurs propres données : la démonstration n'est pas modifiée.
+Les tests ajoutent des données à la base : avant une démonstration, refaire la section 2.
 
 ## 7. En cas de problème
 
