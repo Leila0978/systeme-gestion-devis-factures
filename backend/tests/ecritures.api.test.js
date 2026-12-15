@@ -256,3 +256,19 @@ describe('Exercice à date de début libre', () => {
     expect(r2.status).toBe(403);
   });
 });
+
+// Le comptable n'a plus accès aux devis : la fiche d'achat lit les taux de TVA par /api/achats/taux
+describe('Taux de TVA pour les achats', () => {
+  test('AC1 le comptable lit les taux (200) ; une ligne d\'achat sans taux est refusée (422, pas 500)', async () => {
+    const r = await request(app).get('/api/achats/taux').set(bearer(CPT));
+    expect(r.status).toBe(200);
+    expect(r.body.data.map((t) => parseFloat(t.taux))).toEqual(expect.arrayContaining([21, 12, 6]));
+    const f = await request(app).get('/api/achats/fournisseurs').set(bearer(CPT));
+    const a = await request(app).post('/api/achats').set(bearer(CPT)).send({
+      id_fournisseur: f.body.data[0].id_fournisseur, numero_fournisseur: `SANS-TAUX-${S}`, date_facture: '2026-12-01',
+      lignes: [{ libelle: 'Sans taux', base_ht: 10, id_taux: '' }]
+    });
+    expect(a.status).toBe(422);
+    expect(a.body.message).toMatch(/taux/i);
+  });
+});

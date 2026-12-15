@@ -230,8 +230,9 @@ VALUES
 ('RENO-001', 'Rénovation énergétique', 'Audit et travaux rénovation énergétique', 'Rénovation', 'Énergétique', 'projet', 5000.00, 6.00);
 
 -- Insérer un devis test
-INSERT INTO devis (numero_devis, date_validite, statut, id_client, id_utilisateur)
-VALUES ('DEV-2024-0001', CURRENT_DATE + INTERVAL '30 days', 'envoye', 1, 1);
+-- Montants = total des lignes ci-dessous (50 x 150 + 1 x 200 = 7 700 HT, TVA 21 %) : sinon le devis s'affichait à 0,00 €
+INSERT INTO devis (numero_devis, date_validite, statut, id_client, id_utilisateur, montant_ht, montant_tva, montant_ttc)
+VALUES ('DEV-2024-0001', CURRENT_DATE + INTERVAL '30 days', 'envoye', 1, 1, 7700.00, 1617.00, 9317.00);
 
 -- Insérer des lignes de devis
 INSERT INTO ligne_devis (quantite, prix_unitaire, id_devis, id_prestation)

@@ -84,6 +84,7 @@ exports.creerAchat = async (req, res) => {
         const pct = l.pourcentage_deductible === undefined || l.pourcentage_deductible === '' ? 100 : parseFloat(l.pourcentage_deductible);
         if (!(base > 0)) throw new ErreurMetier(422, 'Chaque ligne a une base HT positive');
         if (!(pct >= 0 && pct <= 100)) throw new ErreurMetier(422, 'Le % déductible est compris entre 0 et 100');
+        if (!/^\d+$/.test(String(l.id_taux ?? ''))) throw new ErreurMetier(422, 'Choisissez le taux de TVA de chaque ligne');
         const [taux] = await sel('SELECT id_taux, taux FROM taux_tva WHERE id_taux = :id', { id: l.id_taux }, t);
         if (!taux) throw new ErreurMetier(422, 'Taux de TVA inconnu');
         const tva = Math.round(base * parseFloat(taux.taux) / 100);

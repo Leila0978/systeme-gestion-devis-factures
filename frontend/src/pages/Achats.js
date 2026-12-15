@@ -29,7 +29,7 @@ export default function Achats() {
   };
   useEffect(() => {
     charger();
-    axios.get(`${API}/devis/taux`, config).then((r) => setTaux(r.data.data || [])).catch(() => {});
+    axios.get(`${API}/achats/taux`, config).then((r) => setTaux(r.data.data || [])).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const taux21 = () => (taux.find((t) => parseFloat(t.taux) === 21) || {}).id_taux || '';
