@@ -127,8 +127,8 @@ function Clients() {
                     onChange={(e) => setFormData({...formData, numero_tva: e.target.value})}
                   />
                   <div style={styles.btnGroup}>
-                    <button style={styles.btnSave} onClick={() => handleSave(client.id_client)}>💾 Sauvegarder</button>
-                    <button style={styles.btnCancel} onClick={() => setEditingClient(null)}>Annuler</button>
+                    <button className="bouton secondaire" onClick={() => setEditingClient(null)}>Annuler</button>
+                    <button className="bouton" onClick={() => handleSave(client.id_client)}>Enregistrer</button>
                   </div>
                 </div>
               ) : (
@@ -137,21 +137,20 @@ function Clients() {
                     <span style={styles.avatar}>{(client.nom || 'C')[0].toUpperCase()}</span>
                     <div>
                       <h3 style={styles.clientName}>{client.nom} {client.prenom}</h3>
-                      <span style={styles.clientType}>{client.type_client || 'particulier'}</span>
+                      <span className={'badge ' + ((client.type_client || 'particulier') === 'professionnel' ? 'info' : 'neutre')}>{(client.type_client || 'particulier') === 'professionnel' ? 'Professionnel' : 'Particulier'}</span>
                     </div>
                   </div>
                   <div style={styles.cardBody}>
-                    {client.email && <p>📧 {client.email}</p>}
-                    {client.telephone && <p>📞 {client.telephone}</p>}
-                    {client.adresse && <p>📍 {client.adresse}</p>}
-                    {(client.code_postal || client.ville) && (
-                      <p>🏙️ {client.code_postal} {client.ville}</p>
+                    {client.email && <p>{client.email}</p>}
+                    {client.telephone && <p>{client.telephone}</p>}
+                    {(client.adresse || client.code_postal || client.ville) && (
+                      <p className="discret">{client.adresse}{client.adresse && (client.code_postal || client.ville) ? ', ' : ''}{client.code_postal} {client.ville}</p>
                     )}
-                    {client.numero_tva && <p>🏢 TVA: {client.numero_tva}</p>}
+                    {client.numero_tva && <p className="discret">TVA {client.numero_tva}</p>}
                   </div>
                   <div style={styles.cardFooter}>
-                    {peut('clients', 'M') && <button style={styles.btnEdit} onClick={() => handleEdit(client)}>✏️ Modifier</button>}
-                    {peut('clients', 'M') && <button style={styles.btnDelete} onClick={() => handleDelete(client.id_client)}>🗑️ Supprimer</button>}
+                    {peut('clients', 'M') && <button className="bouton petit secondaire" onClick={() => handleEdit(client)}>Modifier</button>}
+                    {peut('clients', 'M') && <button className="bouton petit danger" onClick={() => handleDelete(client.id_client)}>Supprimer</button>}
                   </div>
                 </>
               )}
@@ -166,22 +165,22 @@ function Clients() {
 const styles = {
   container: { padding: '20px', maxWidth: '1200px', margin: '0 auto' },
   title: { color: 'var(--marine)', marginBottom: '5px' },
-  subtitle: { color: '#666', marginBottom: '30px' },
+  subtitle: { color: 'var(--texte-2)', marginBottom: '24px' },
   loading: { textAlign: 'center', padding: '50px', fontSize: '18px' },
   empty: { textAlign: 'center', padding: '50px', color: '#999', fontSize: '18px' },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' },
-  card: { background: '#fff', borderRadius: '12px', padding: '20px', boxShadow: '0 2px 10px rgba(0,0,0,0.1)' },
+  card: { background: 'var(--carte)', borderRadius: '12px', padding: '18px', boxShadow: 'var(--ombre)', border: '1px solid var(--bord)', display: 'flex', flexDirection: 'column' },
   cardHeader: { display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '15px' },
-  avatar: { width: '50px', height: '50px', borderRadius: '50%', background: 'var(--marine)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', fontWeight: 'bold' },
-  clientName: { margin: 0, fontSize: '18px', color: '#333' },
+  avatar: { width: '44px', height: '44px', flexShrink: 0, borderRadius: '50%', background: 'var(--marine)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', fontWeight: 'bold' },
+  clientName: { margin: '0 0 4px', fontSize: '17px', color: 'var(--marine)' },
   clientType: { fontSize: '12px', color: 'var(--bleu)', textTransform: 'capitalize' },
-  cardBody: { borderTop: '1px solid #eee', paddingTop: '15px', marginBottom: '15px' },
-  cardFooter: { display: 'flex', gap: '10px' },
+  cardBody: { borderTop: '1px solid var(--bord)', paddingTop: '12px', marginBottom: '14px', display: 'grid', gap: '6px', fontSize: '14px', color: 'var(--marine)', flex: 1, overflowWrap: 'anywhere' },
+  cardFooter: { display: 'flex', gap: '8px', justifyContent: 'flex-end' },
   btnEdit: { flex: 1, padding: '8px', border: 'none', borderRadius: '6px', background: 'var(--bleu)', color: '#fff', cursor: 'pointer' },
   btnDelete: { flex: 1, padding: '8px', border: 'none', borderRadius: '6px', background: '#e74c3c', color: '#fff', cursor: 'pointer' },
   editForm: { display: 'flex', flexDirection: 'column', gap: '10px' },
-  input: { padding: '10px', border: '1px solid #ddd', borderRadius: '6px', fontSize: '14px' },
-  btnGroup: { display: 'flex', gap: '10px', marginTop: '10px' },
+  input: { padding: '10px', border: '1px solid var(--bord)', borderRadius: '8px', fontSize: '16px' },
+  btnGroup: { display: 'flex', gap: '8px', marginTop: '10px', justifyContent: 'flex-end' },
   btnSave: { flex: 1, padding: '10px', border: 'none', borderRadius: '6px', background: '#27ae60', color: '#fff', cursor: 'pointer' },
   btnCancel: { flex: 1, padding: '10px', border: 'none', borderRadius: '6px', background: '#95a5a6', color: '#fff', cursor: 'pointer' }
 };

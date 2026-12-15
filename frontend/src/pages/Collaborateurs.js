@@ -1,6 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
+// Rôle affiché sur la fiche (avant : « Administrateur » pour tout le monde)
+const ROLES = {
+  super_admin: { libelle: 'Super-admin', classe: 'info' },
+  admin: { libelle: 'Admin', classe: 'info' },
+  comptable: { libelle: 'Comptable', classe: 'attention' },
+};
+
 function Collaborateurs() {
   const [collaborateurs, setCollaborateurs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -44,16 +51,14 @@ function Collaborateurs() {
                   <span style={styles.avatar}>{(collab.prenom || 'A')[0].toUpperCase()}</span>
                   <div>
                     <h3 style={styles.collabName}>{collab.prenom} {collab.nom}</h3>
-                    <span style={styles.badge}>👑 Administrateur</span>
+                    <span className={'badge ' + (ROLES[collab.role]?.classe || 'neutre')}>{ROLES[collab.role]?.libelle || collab.role}</span>
                   </div>
                 </div>
                 <div style={styles.cardBody}>
-                  <p>📧 {collab.email}</p>
-                  {collab.telephone && <p>📞 {collab.telephone}</p>}
-                  <p>📅 Inscrit le {new Date(collab.date_creation).toLocaleDateString('fr-FR')}</p>
-                  <p style={{ color: collab.actif ? '#4caf50' : '#f44336' }}>
-                    {collab.actif ? '✅ Actif' : '❌ Inactif'}
-                  </p>
+                  <p>{collab.email}</p>
+                  {collab.telephone && <p>{collab.telephone}</p>}
+                  <p className="discret">Inscrit le {new Date(collab.date_creation).toLocaleDateString('fr-BE')}</p>
+                  <p><span className={'badge ' + (collab.actif ? 'ok' : 'erreur')}>{collab.actif ? 'Actif' : 'Inactif'}</span></p>
                 </div>
               </div>
             ))}
@@ -67,16 +72,16 @@ function Collaborateurs() {
 const styles = {
   container: { padding: '20px', maxWidth: '1200px', margin: '0 auto' },
   title: { color: 'var(--marine)', marginBottom: '5px' },
-  subtitle: { color: '#666', marginBottom: '30px' },
+  subtitle: { color: 'var(--texte-2)', marginBottom: '24px' },
   loading: { textAlign: 'center', padding: '50px', fontSize: '18px' },
   empty: { textAlign: 'center', padding: '50px', color: '#999', fontSize: '18px', background: 'white', borderRadius: '12px' },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' },
-  card: { background: '#fff', borderRadius: '12px', padding: '20px', boxShadow: '0 2px 10px rgba(0,0,0,0.1)' },
+  card: { background: 'var(--carte)', borderRadius: '12px', padding: '18px', boxShadow: 'var(--ombre)', border: '1px solid var(--bord)' },
   cardHeader: { display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '15px' },
-  avatar: { width: '60px', height: '60px', borderRadius: '50%', background: 'var(--marine)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', fontWeight: 'bold' },
-  collabName: { margin: 0, fontSize: '18px', color: '#333' },
+  avatar: { width: '44px', height: '44px', flexShrink: 0, borderRadius: '50%', background: 'var(--marine)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', fontWeight: 'bold' },
+  collabName: { margin: '0 0 4px', fontSize: '17px', color: 'var(--marine)' },
   badge: { fontSize: '12px', color: '#fff', background: 'var(--bleu)', padding: '4px 10px', borderRadius: '20px', display: 'inline-block', marginTop: '5px' },
-  cardBody: { borderTop: '1px solid #eee', paddingTop: '15px' }
+  cardBody: { borderTop: '1px solid var(--bord)', paddingTop: '12px', display: 'grid', gap: '6px', fontSize: '14px', color: 'var(--marine)', overflowWrap: 'anywhere' }
 };
 
 export default Collaborateurs;

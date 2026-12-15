@@ -205,9 +205,9 @@ const Devis = () => {
   };
 
   const getStatut = (s) => {
-    const colors = { brouillon: '#ff9800', envoye: '#2196f3', accepte: '#4caf50', refuse: '#f44336' };
+    const classes = { brouillon: 'attention', envoye: 'info', accepte: 'ok', refuse: 'erreur' };
     const labels = { brouillon: 'En attente', envoye: 'Envoyé', accepte: 'Accepté', refuse: 'Refusé' };
-    return <span style={{ background: colors[s] || '#999', color: '#fff', padding: '4px 12px', borderRadius: '15px', fontSize: '12px', fontWeight: 'bold' }}>{labels[s] || s}</span>;
+    return <span className={'badge ' + (classes[s] || 'neutre')}>{labels[s] || s}</span>;
   };
 
   return (
@@ -369,164 +369,114 @@ const Devis = () => {
 
         {/* Liste des devis */}
         {devis.map(d => (
-          <div key={d.id_devis} style={{ background: 'white', borderRadius: '12px', marginBottom: '15px', boxShadow: '0 2px 10px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
+          <div key={d.id_devis} className="carte-devis">
             {/* En-tête du devis */}
             <div 
-              style={{ padding: '20px', cursor: 'pointer', borderBottom: expandedDevis === d.id_devis ? '1px solid #eee' : 'none' }}
+              className="carte-devis-entete"
               onClick={() => toggleDetails(d.id_devis)}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px', flexWrap: 'wrap' }}>
-                    <span style={{ fontWeight: 'bold', color: 'var(--bleu)', fontSize: '18px' }}>{d.numero_devis}</span>
+                    <span className="carte-devis-numero">{d.numero_devis}</span>
                     {getStatut(d.statut)}
                     {parseFloat(d.remise || 0) > 0 && (
-                      <span style={{ background: '#ff9800', color: 'white', padding: '4px 10px', borderRadius: '15px', fontSize: '12px', fontWeight: 'bold' }}>
-                        🏷️ -{d.remise}%
-                      </span>
+                      <span className="badge attention">Remise −{d.remise} %</span>
                     )}
                   </div>
-                  <div style={{ color: '#666', marginBottom: '5px' }}>
-                    👤 <strong>{d.Client?.nom} {d.Client?.prenom}</strong> - {d.Client?.email}
+                  <div className="carte-devis-client">
+                    <strong>{d.Client?.nom} {d.Client?.prenom}</strong> <span className="discret">{d.Client?.email}</span>
                   </div>
-                  <div style={{ display: 'flex', gap: '20px', color: '#888', fontSize: '14px' }}>
-                    <span>📅 {new Date(d.date_creation).toLocaleDateString('fr-FR')}</span>
-                    <span>📦 {d.LigneDevis?.length || 0} article(s)</span>
+                  <div className="discret">
+                    {new Date(d.date_creation).toLocaleDateString('fr-BE')} · {d.LigneDevis?.length || 0} article(s)
                   </div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '24px', fontWeight: 'bold', color: 'var(--bleu)' }}>{euro(d.montant_ttc || 0)}</div>
-                  <div style={{ fontSize: '12px', color: '#888' }}>TTC</div>
+                  <div className="carte-devis-montant">{euro(d.montant_ttc || 0)}</div>
+                  <div className="discret petit">TVAC</div>
                 </div>
               </div>
-              <div style={{ marginTop: '10px', color: 'var(--bleu)', fontSize: '14px' }}>
-                {expandedDevis === d.id_devis ? '▲ Masquer les détails' : '▼ Voir les détails des articles'}
+              <div className="carte-devis-lien">
+                {expandedDevis === d.id_devis ? 'Masquer le détail ▴' : 'Voir le détail ▾'}
               </div>
             </div>
 
-            {/* Détails des articles (expandable) */}
+            {/* Détail du devis (déplié) */}
             {expandedDevis === d.id_devis && (
-              <div style={{ padding: '20px', background: '#f8f9fa' }}>
-                <h4 style={{ margin: '0 0 15px 0', color: '#333' }}>📦 Détail des articles commandés</h4>
-                <table style={{ width: '100%', borderCollapse: 'collapse', background: 'white', borderRadius: '8px', overflow: 'hidden' }}>
+              <div className="carte-devis-detail">
+                <div className="defilement-x">
+                <table className="tableau tableau-lignes">
                   <thead>
                     <tr>
-                      <th style={{ background: 'var(--bleu)', color: 'white', padding: '12px', textAlign: 'left' }}>Article</th>
-                      <th style={{ background: 'var(--bleu)', color: 'white', padding: '12px', textAlign: 'right', width: '100px' }}>Prix unit.</th>
-                      <th style={{ background: 'var(--bleu)', color: 'white', padding: '12px', textAlign: 'center', width: '80px' }}>Quantité</th>
-                      <th style={{ background: 'var(--bleu)', color: 'white', padding: '12px', textAlign: 'center', width: '110px' }}>TVA</th>
-                      <th style={{ background: 'var(--bleu)', color: 'white', padding: '12px', textAlign: 'right', width: '120px' }}>Total HT</th>
+                      <th>Article</th>
+                      <th className="num">Prix unit. HT</th>
+                      <th className="num">Quantité</th>
+                      <th className="num">TVA</th>
+                      <th className="num">Total HT</th>
                     </tr>
                   </thead>
                   <tbody>
                     {d.LigneDevis && d.LigneDevis.length > 0 ? (
                       d.LigneDevis.map((ligne, idx) => (
                         <tr key={idx}>
-                          <td style={{ padding: '12px', borderBottom: '1px solid #eee' }}>
-                            <strong>{ligne.description_personnalisee || ligne.Prestation?.nom || 'Article'}</strong>
-                          </td>
-                          <td style={{ padding: '12px', borderBottom: '1px solid #eee', textAlign: 'right' }}>
-                            {euro(ligne.prix_unitaire || 0)}
-                          </td>
-                          <td style={{ padding: '12px', borderBottom: '1px solid #eee', textAlign: 'center' }}>
-                            <span style={{ background: 'var(--bleu)', color: 'white', padding: '4px 12px', borderRadius: '20px', fontWeight: 'bold' }}>
-                              {ligne.quantite}
-                            </span>
-                          </td>
-                          <td style={{ padding: '12px', borderBottom: '1px solid #eee', textAlign: 'center' }}>
+                          <td className="fort">{ligne.description_personnalisee || ligne.Prestation?.nom || 'Article'}</td>
+                          <td className="num">{euro(ligne.prix_unitaire || 0)}</td>
+                          <td className="num">{parseFloat(ligne.quantite || 0).toLocaleString('fr-BE')}</td>
+                          <td className="num">
                             {peutModifier && d.statut !== 'accepte' ? (
-                              <select value={ligne.id_taux || ''} onClick={e => e.stopPropagation()}
-                                onChange={e => changerTaux(d.id_devis, ligne.id_ligne_devis, e.target.value)}
-                                style={{ padding: '6px', border: '1px solid #ddd', borderRadius: '6px' }}>
+                              <select className="select-taux" value={ligne.id_taux || ''} onClick={e => e.stopPropagation()}
+                                onChange={e => changerTaux(d.id_devis, ligne.id_ligne_devis, e.target.value)} aria-label="Taux de TVA">
                                 {tauxListe.map(t => <option key={t.id_taux} value={t.id_taux}>{pct(t.taux)}</option>)}
                               </select>
                             ) : pct(ligne.tva || 21)}
                           </td>
-                          <td style={{ padding: '12px', borderBottom: '1px solid #eee', textAlign: 'right', fontWeight: 'bold' }}>
-                            {(parseFloat(ligne.prix_unitaire || 0) * parseFloat(ligne.quantite || 1)).toFixed(2)} €
-                          </td>
+                          <td className="num fort">{euro(parseFloat(ligne.prix_unitaire || 0) * parseFloat(ligne.quantite || 1))}</td>
                         </tr>
                       ))
                     ) : (
-                      <tr>
-                        <td colSpan="5" style={{ padding: '20px', textAlign: 'center', color: '#999' }}>
-                          Aucun détail disponible pour ce devis
-                        </td>
-                      </tr>
+                      <tr><td colSpan="5" className="vide">Aucun article dans ce devis</td></tr>
                     )}
                   </tbody>
-                  <tfoot>
-                    {(() => {
-                      const lignesD = d.LigneDevis || [];
-                      const sousTotal = lignesD.reduce((s2, l) => s2 + parseFloat(l.prix_unitaire || 0) * parseFloat(l.quantite || 1), 0);
-                      const remise = parseFloat(d.remise || 0);
-                      const parTaux = tvaParTaux(lignesD.map(l => ({ taux: parseFloat(l.tva || 21), base: parseFloat(l.prix_unitaire || 0) * parseFloat(l.quantite || 1) })), remise);
-                      return (
-                        <>
-                          <tr style={{ background: '#f0f0f0' }}>
-                            <td colSpan="4" style={{ padding: '12px', textAlign: 'right', fontWeight: 'bold' }}>Sous-total HTVA:</td>
-                            <td style={{ padding: '12px', textAlign: 'right', fontWeight: 'bold' }}>{euro(sousTotal)}</td>
-                          </tr>
-                          {remise > 0 && (
-                            <tr style={{ background: '#fff3e0' }}>
-                              <td colSpan="4" style={{ padding: '12px', textAlign: 'right', color: '#e65100' }}>
-                                <strong>🏷️ Remise ({d.remise}%)</strong>
-                                {d.raison_remise && <div style={{ fontSize: '12px', fontStyle: 'italic' }}>Raison: {d.raison_remise}</div>}
-                              </td>
-                              <td style={{ padding: '12px', textAlign: 'right', color: '#e65100', fontWeight: 'bold' }}>
-                                -{euro(sousTotal - parseFloat(d.montant_ht || 0))}
-                              </td>
-                            </tr>
-                          )}
-                          {parTaux.map(x => (
-                            <tr key={x.taux} style={{ background: '#f0f0f0' }}>
-                              <td colSpan="4" style={{ padding: '12px', textAlign: 'right' }}>TVA {pct(x.taux)} sur {euro(x.base)} :</td>
-                              <td style={{ padding: '12px', textAlign: 'right' }}>{euro(x.tva)}</td>
-                            </tr>
-                          ))}
-                          <tr style={{ background: 'var(--bleu)', color: 'white' }}>
-                            <td colSpan="4" style={{ padding: '15px', textAlign: 'right', fontWeight: 'bold', fontSize: '16px' }}>Total TVAC:</td>
-                            <td style={{ padding: '15px', textAlign: 'right', fontWeight: 'bold', fontSize: '18px' }}>{euro(d.montant_ttc || 0)}</td>
-                          </tr>
-                        </>
-                      );
-                    })()}
-                  </tfoot>
                 </table>
+                </div>
+                {(() => {
+                  const lignesD = d.LigneDevis || [];
+                  const sousTotal = lignesD.reduce((s2, l) => s2 + parseFloat(l.prix_unitaire || 0) * parseFloat(l.quantite || 1), 0);
+                  const remise = parseFloat(d.remise || 0);
+                  const parTaux = tvaParTaux(lignesD.map(l => ({ taux: parseFloat(l.tva || 21), base: parseFloat(l.prix_unitaire || 0) * parseFloat(l.quantite || 1) })), remise);
+                  return (
+                    <div className="resume-montants totaux-devis">
+                      <div><span>Sous-total HT</span><strong>{euro(sousTotal)}</strong></div>
+                      {remise > 0 && (
+                        <div className="remise"><span>Remise {d.remise} %{d.raison_remise ? ` · ${d.raison_remise}` : ''}</span><strong>−{euro(sousTotal - parseFloat(d.montant_ht || 0))}</strong></div>
+                      )}
+                      {parTaux.map(x => (
+                        <div key={x.taux}><span>TVA {pct(x.taux)} sur {euro(x.base)}</span><strong>{euro(x.tva)}</strong></div>
+                      ))}
+                      <div className="accent"><span>Total TVAC</span><strong>{euro(d.montant_ttc || 0)}</strong></div>
+                    </div>
+                  );
+                })()}
 
                 {/* Actions admin (droit « modifier » sur les devis) */}
                 {peutModifier && (
-                  <div style={{ display: 'flex', gap: '10px', marginTop: '20px', flexWrap: 'wrap' }}>
-                    <button 
-                      onClick={(e) => { e.stopPropagation(); setShowRemiseModal(d.id_devis); setRemiseData({ pourcentage: parseFloat(d.remise) || 0, raison: d.raison_remise || '' }); }} 
-                      style={{ padding: '10px 20px', border: 'none', borderRadius: '6px', cursor: 'pointer', background: '#ff9800', color: 'white', fontWeight: 'bold' }}
-                    >
-                      🏷️ {parseFloat(d.remise || 0) > 0 ? 'Modifier remise' : 'Appliquer remise'}
+                  <div className="actions-devis" onClick={e => e.stopPropagation()}>
+                    <label className="statut-devis">Statut
+                      <select value={d.statut} onChange={e => updateStatut(d.id_devis, e.target.value)}>
+                        <option value="brouillon">En attente</option>
+                        <option value="accepte">Accepté</option>
+                        <option value="refuse">Refusé</option>
+                      </select>
+                    </label>
+                    <button className="bouton secondaire"
+                      onClick={() => { setShowRemiseModal(d.id_devis); setRemiseData({ pourcentage: parseFloat(d.remise) || 0, raison: d.raison_remise || '' }); }}>
+                      {parseFloat(d.remise || 0) > 0 ? 'Modifier la remise' : 'Appliquer une remise'}
                     </button>
-                    <select 
-                      value={d.statut} 
-                      onChange={e => updateStatut(d.id_devis, e.target.value)} 
-                      style={{ padding: '10px 15px', border: '2px solid var(--bleu)', borderRadius: '6px', fontSize: '14px', cursor: 'pointer' }}
-                      onClick={e => e.stopPropagation()}
-                    >
-                      <option value="brouillon">⏳ En attente</option>
-                      <option value="accepte">✓ Accepter</option>
-                      <option value="refuse">✗ Refuser</option>
-                    </select>
+                    <span className="espaceur" />
+                    <button className="bouton danger" onClick={() => handleDelete(d.id_devis)}>Supprimer</button>
                     {d.statut === 'accepte' && (
-                      <button 
-                        onClick={(e) => { e.stopPropagation(); convertir(d.id_devis); }} 
-                        style={{ padding: '10px 20px', border: 'none', borderRadius: '6px', cursor: 'pointer', background: '#4caf50', color: 'white', fontWeight: 'bold' }}
-                      >
-                        📑 Facturer
-                      </button>
+                      <button className="bouton" onClick={() => convertir(d.id_devis)}>Facturer</button>
                     )}
-                    <button 
-                      onClick={(e) => { e.stopPropagation(); handleDelete(d.id_devis); }} 
-                      style={{ padding: '10px 20px', border: 'none', borderRadius: '6px', cursor: 'pointer', background: '#f44336', color: 'white' }}
-                    >
-                      🗑️ Supprimer
-                    </button>
                   </div>
                 )}
               </div>

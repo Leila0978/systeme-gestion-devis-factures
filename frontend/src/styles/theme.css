@@ -324,3 +324,70 @@ table { font-variant-numeric: tabular-nums; }
   .ligne-saisie.lignes-ecriture.discret { display: none; }   /* les champs portent leur nom */
   .ligne-saisie.lignes-ecriture > :first-child { grid-column: 1 / -1; }
 }
+
+/* ============================== Devis : cartes de la liste ============================== */
+.carte-devis { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); box-shadow: var(--ombre); margin-bottom: 12px; overflow: hidden; }
+.carte-devis-entete { padding: 16px 18px; cursor: pointer; }
+.carte-devis-entete:hover { background: #FBFCFD; }
+.carte-devis-numero { font-weight: 700; color: var(--marine); font-size: 17px; letter-spacing: 0.01em; }
+.carte-devis-client { margin: 2px 0 4px; color: var(--marine); overflow-wrap: anywhere; }
+.carte-devis-client .discret { margin-left: 6px; }
+.carte-devis-montant { font-size: 22px; font-weight: 700; color: var(--marine); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.carte-devis-lien { margin-top: 8px; color: var(--bleu); font-size: 14px; font-weight: 600; }
+.carte-devis-detail { border-top: 1px solid var(--bord); background: #FAFBFC; padding: 16px 18px 18px; }
+.carte-devis-detail .tableau { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; overflow: hidden; table-layout: auto; }
+.carte-devis-detail .tableau th:first-child { width: auto; }
+.defilement-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.select-taux { padding: 4px 6px; border: 1px solid var(--bord); border-radius: 6px; font-size: 14px; background: var(--carte); }
+.totaux-devis { margin: 12px 0 0 auto; max-width: 420px; }
+.totaux-devis .remise { color: var(--attention); }
+.actions-devis { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--bord); }
+.actions-devis .espaceur { flex: 1; }
+.statut-devis { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--texte-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.statut-devis select { min-height: 44px; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 10px; background: var(--carte); color: var(--marine); font-size: 15px; text-transform: none; letter-spacing: 0; font-weight: 500; }
+@media (max-width: 599px) {
+  .actions-devis .espaceur { display: none; }
+  .actions-devis > * { flex: 1 1 100%; }
+  .actions-devis .bouton { width: 100%; }
+}
+
+/* ============================== Factures : tableau plus compact ============================== */
+.tableau-factures .numero { white-space: nowrap; }
+.tableau-factures .numero-doc .discret { font-weight: 400; max-width: 190px; }
+.tableau-factures .date { white-space: nowrap; }
+.tableau-factures .cellule-client { min-width: 150px; }
+.tableau-factures .cellule-client > div:first-child { white-space: nowrap; }
+.tableau-factures .cellule-client .discret { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
+@media (max-width: 1439px) { .tableau-factures .col-echeance { display: none; } }
+.tableau-factures .cellule-actions .groupe-boutons { flex-wrap: wrap; max-width: 260px; }
+.tableau-factures .cellule-actions .bouton { white-space: nowrap; }
+
+/* ============================== Tableaux en fiches sur téléphone ============================== */
+@media (max-width: 599px) {
+  table.cartes-mobile { display: block; white-space: normal; overflow: visible; border: 0; }
+  table.cartes-mobile thead { display: none !important; }
+  table.cartes-mobile tbody { display: block; }
+  table.cartes-mobile tbody tr {
+    display: block !important; margin: 0 0 10px !important; padding: 12px 14px !important;
+    background: var(--carte) !important; border: 1px solid var(--bord); border-radius: 12px !important; box-shadow: var(--ombre) !important;
+  }
+  table.cartes-mobile tbody td {
+    display: flex !important; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 6px 0 !important; border-bottom: 1px solid var(--bord); text-align: right; background: none !important;
+  }
+  table.cartes-mobile tbody td:last-child { border-bottom: 0; }
+  table.cartes-mobile tbody td::before {
+    content: attr(data-label); flex-shrink: 0; text-align: left;
+    font-size: 12px; font-weight: 700; color: var(--texte-2); text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  table.cartes-mobile tbody td.numero-doc, table.cartes-mobile tbody td.titre-carte {
+    display: block !important; text-align: left; font-size: 16px; padding-bottom: 8px !important;
+  }
+  table.cartes-mobile tbody td.numero-doc::before, table.cartes-mobile tbody td.titre-carte::before { content: none; }
+  table.cartes-mobile tbody td.vide { display: block !important; text-align: center; }
+  table.cartes-mobile tbody td.vide::before { content: none; }
+  table.cartes-mobile .cellule-actions .groupe-boutons { justify-content: flex-end; max-width: none; }
+  table.cartes-mobile .col-echeance { display: flex !important; }
+  .tableau-factures.cartes-mobile .cellule-client .discret { max-width: 180px; }
+  .carte-section.sans-marge:has(> table.cartes-mobile) { background: transparent; box-shadow: none; border: 0; }
+}
