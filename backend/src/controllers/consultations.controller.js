@@ -123,8 +123,10 @@ exports.getJournaux = async (req, res) => {
                AND (CAST(:du AS DATE) IS NULL OR date_ecriture >= CAST(:du AS DATE))
                AND (CAST(:au AS DATE) IS NULL OR date_ecriture <= CAST(:au AS DATE))
              ORDER BY date_ecriture, id_ecriture, id_ligne_ecriture`,
-            { replacements: { journal: journal || null, du: du || null, au: au || null },
-              type: QueryTypes.SELECT });
+            {
+                replacements: { journal: journal || null, du: du || null, au: au || null },
+                type: QueryTypes.SELECT
+            });
         res.json({ success: true, data });
     } catch (e) { erreur(res, e); }
 };
@@ -148,6 +150,70 @@ exports.getEtats = async (req, res) => {
         const [bilan] = await sequelize.query(
             `SELECT * FROM fn_bilan_a_date(CAST(:exercice AS INTEGER), CAST(:date AS DATE))`,
             { replacements: { exercice, date }, type: QueryTypes.SELECT });
-        res.json({ success: true, data: { comptes, bilan } });
+        const comptesBilan = await sequelize.query(
+            `SELECT j.numero_compte, j.nom_compte, c.classe, c.type,
+            SUM(j.debit - j.credit) AS solde
+     FROM v_journaux j
+     JOIN compte_comptable c ON c.numero = j.numero_compte
+     WHERE j.date_ecriture <= CAST(:date AS DATE)
+       AND c.type::text IN ('actif', 'passif')
+     GROUP BY j.numero_compte, j.nom_compte, c.classe, c.type
+     ORDER BY j.numero_compte`,
+            { replacements: { date }, type: QueryTypes.SELECT }
+        );
+
+        bilan.resultat_anterieur =
+            Number(bilan.total_passif) -
+            Number(bilan.total_dettes) -
+            Number(bilan.resultat_exercice);
+
+        res.json({
+            success: true,
+            data: { comptes, bilan, comptesBilan }
+        });
     } catch (e) { erreur(res, e); }
+};
+
+// B.4.2 : Compte de resultats par periode
+
+exports.getResultat = async (req, res) => {
+    try {
+        const { du, au } = req.query;
+
+        const dateCorrecte = (d) => {
+            if (typeof d !== 'string' ||
+                !/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+                return false;
+            }
+
+            const date = new Date(d + 'T00:00:00Z');
+
+            return !Number.isNaN(date.getTime()) &&
+                date.toISOString().slice(0, 10) === d &&
+                !d.startsWith('0000-');
+        };
+
+        if (!dateCorrecte(du) || !dateCorrecte(au) || du > au) {
+            return res.status(422).json({
+                success: false,
+                message: 'Veuillez indiquer une periode valide.'
+            });
+        }
+
+        const [data] = await sequelize.query(
+            `SELECT * FROM fn_resultat_periode(
+                CAST(:du AS DATE),
+                CAST(:au AS DATE)
+            )`,
+            {
+                replacements: { du, au },
+                type: QueryTypes.SELECT
+            }
+        );
+
+        res.json({ success: true, data });
+
+    } catch (e) {
+        erreur(res, e);
+    }
 };

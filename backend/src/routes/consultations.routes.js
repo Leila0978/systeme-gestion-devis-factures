@@ -28,5 +28,10 @@ router.get('/bilan',
 router.get('/exercices', autoriser('etats', 'L'), controller.getExercices);
 router.get('/journaux', autoriser('etats', 'L'), controller.getJournaux);
 router.get('/etats', autoriser('etats', 'L'), controller.getEtats);
+// B.4.2 : Compte de resultats par periode
+router.get('/resultat',
+    autoriser('etats', 'L'),
+    controller.getResultat
+);
 
 module.exports = router;

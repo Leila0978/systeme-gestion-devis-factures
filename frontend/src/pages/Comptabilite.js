@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Écrans comptables (étape 4) : journaux, grand livre, balance, bilan, compte de résultats.
  * Lecture seule : les écritures viennent des factures, notes de crédit et achats.
  * Données : /api/comptabilite (vues SQL de la partie 4).
@@ -25,6 +25,12 @@ export default function Comptabilite() {
   const [exercices, setExercices] = useState([]);
   const [exercice, setExercice] = useState('');
   const [date, setDate] = useState('');
+  const [dateDebut, setDateDebut] = useState('');
+  const [dateFin, setDateFin] = useState('');
+  const [resultatPeriode, setResultatPeriode] = useState(null);
+  const [comptesPeriode, setComptesPeriode] = useState([]);
+  const [chargementResultat, setChargementResultat] = useState(false);
+  const [erreurResultat, setErreurResultat] = useState('');
   const [journal, setJournal] = useState('');
   const [lignes, setLignes] = useState([]);       // lignes d'écriture de l'exercice
   const [etats, setEtats] = useState(null);       // { comptes, bilan }
@@ -42,7 +48,12 @@ export default function Comptabilite() {
       // Exercice en cours par défaut (celui qui contient aujourd'hui), sinon le plus récent
       const auj = new Date().toISOString().slice(0, 10);
       const enCours = liste.find((e) => e.date_debut <= auj && auj <= e.date_fin) || liste[0];
-      if (enCours) { setExercice(String(enCours.id_exercice)); setDate(enCours.date_fin); }
+      if (enCours) {
+        setExercice(String(enCours.id_exercice));
+        setDate(enCours.date_fin);
+        setDateDebut(enCours.date_debut);
+        setDateFin(enCours.date_fin);
+      }
     }).catch((e) => setErreur(e.response?.data?.message || e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -58,7 +69,47 @@ export default function Comptabilite() {
       .finally(() => setChargement(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exercice, date]);
+  useEffect(() => {
+    if (onglet !== 'resultats') return;
 
+    setResultatPeriode(null);
+    setComptesPeriode([]);
+    setErreurResultat('');
+
+    if (!dateDebut || !dateFin || dateDebut > dateFin) {
+      setErreurResultat('Veuillez indiquer une période valide.');
+      setChargementResultat(false);
+      return;
+    }
+
+    let actif = true;
+    setChargementResultat(true);
+
+    Promise.all([
+      axios.get('/api/comptabilite/resultat', {
+        ...config,
+        params: { du: dateDebut, au: dateFin }
+      }),
+      axios.get('/api/comptabilite/journaux', {
+        ...config,
+        params: { du: dateDebut, au: dateFin }
+      })
+    ]).then(([r, j]) => {
+      if (!actif) return;
+
+      setResultatPeriode(r.data.data);
+      setComptesPeriode(j.data.data || []);
+    }).catch((e) => {
+      if (actif) {
+        setErreurResultat(e.response?.data?.message || e.message);
+      }
+    }).finally(() => {
+      if (actif) setChargementResultat(false);
+    });
+
+    return () => { actif = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onglet, dateDebut, dateFin]);
   // Journaux : lignes regroupées par écriture
   const ecritures = useMemo(() => {
     const parId = new Map();
@@ -68,8 +119,33 @@ export default function Comptabilite() {
     });
     return [...parId.values()];
   }, [lignes, journal]);
+  const detailResultat = useMemo(() => {
+    const parCompte = new Map();
 
+    comptesPeriode.forEach((l) => {
+      const numero = String(l.numero_compte);
+      const classe = numero.charAt(0);
+
+      if (classe !== '6' && classe !== '7') return;
+
+      if (!parCompte.has(numero)) {
+        parCompte.set(numero, {
+          numero_compte: numero,
+          nom_compte: l.nom_compte,
+          classe: classe,
+          solde: 0
+        });
+      }
+
+      parCompte.get(numero).solde += n(l.debit) - n(l.credit);
+    });
+
+    return [...parCompte.values()].sort((a, b) =>
+      a.numero_compte.localeCompare(b.numero_compte)
+    );
+  }, [comptesPeriode]);
   const comptes = etats?.comptes || [];
+  const comptesBilan = etats?.comptesBilan || [];
   const totalDebit = comptes.reduce((s, c) => s + n(c.total_debit), 0);
   const totalCredit = comptes.reduce((s, c) => s + n(c.total_credit), 0);
   const equilibre = Math.abs(totalDebit - totalCredit) < 0.005;
@@ -90,16 +166,49 @@ export default function Comptabilite() {
             <select value={exercice} onChange={(e) => {
               setExercice(e.target.value);
               const x = exercices.find((y) => String(y.id_exercice) === e.target.value);
-              if (x) setDate(x.date_fin);
+              if (x) {
+                setDate(x.date_fin);
+                setDateDebut(x.date_debut);
+                setDateFin(x.date_fin);
+              }
             }}>
               {exercices.map((e) => (
                 <option key={e.id_exercice} value={e.id_exercice}>{e.date_debut.slice(0, 4)}</option>
               ))}
             </select>
           </label>
-          <label>Jusqu'au
-            <input type="date" value={date} min={ex?.date_debut} max={ex?.date_fin} onChange={(e) => setDate(e.target.value)} />
-          </label>
+          {onglet === 'resultats' ? (
+            <>
+              <label>Du
+                <input
+                  type="date"
+                  value={dateDebut}
+                  min={ex?.date_debut}
+                  max={ex?.date_fin}
+                  onChange={(e) => setDateDebut(e.target.value)}
+                />
+              </label>
+              <label>Au
+                <input
+                  type="date"
+                  value={dateFin}
+                  min={ex?.date_debut}
+                  max={ex?.date_fin}
+                  onChange={(e) => setDateFin(e.target.value)}
+                />
+              </label>
+            </>
+          ) : (
+            <label>Jusqu'au
+              <input
+                type="date"
+                value={date}
+                min={ex?.date_debut}
+                max={ex?.date_fin}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </label>
+          )}
           {onglet === 'journaux' && (
             <label>Journal
               <select value={journal} onChange={(e) => setJournal(e.target.value)}>
@@ -126,7 +235,12 @@ export default function Comptabilite() {
           ))}
         </div>
 
-        <h2 className="titre-impression">{ONGLETS.find((o) => o.id === onglet).libelle} au {dateFr(date)}</h2>
+        <h2 className="titre-impression">
+          {ONGLETS.find((o) => o.id === onglet).libelle}
+          {onglet === 'resultats'
+            ? ` du ${dateFr(dateDebut)} au ${dateFr(dateFin)}`
+            : ` au ${dateFr(date)}`}
+        </h2>
 
         {erreur && <div className="alerte erreur">{erreur}</div>}
         {chargement && <div className="alerte">Chargement…</div>}
@@ -216,62 +330,142 @@ export default function Comptabilite() {
               <h3 className="titre-section">Actif</h3>
               <table className="tableau">
                 <tbody>
-                  {comptes.filter((c) => c.type === 'actif').map((c) => (
-                    <tr key={c.numero_compte}><td className="code">{c.numero_compte}</td><td>{c.nom_compte}</td><td className="num">{euro(c.solde)}</td></tr>
+                  {comptesBilan.filter((c) => c.type === 'actif').map((c) => (
+                  <tr key={c.numero_compte}>
+                    <td className="code">{c.numero_compte}</td>
+                    <td>{c.nom_compte}</td>
+                    <td className="num">{euro(c.solde)}</td>
+                  </tr>
                   ))}
                 </tbody>
-                <tfoot><tr><td colSpan="2">Total actif</td><td className="num">{euro(etats.bilan.total_actif)}</td></tr></tfoot>
+                <tfoot>
+                  <tr>
+                    <td colSpan="2">Total actif</td>
+                    <td className="num">{euro(etats.bilan.total_actif)}</td>
+                  </tr>
+                </tfoot>
               </table>
             </section>
             <section className="carte-section sans-marge">
               <h3 className="titre-section">Passif</h3>
               <table className="tableau">
                 <tbody>
-                  {comptes.filter((c) => c.type === 'passif').map((c) => (
-                    <tr key={c.numero_compte}><td className="code">{c.numero_compte}</td><td>{c.nom_compte}</td><td className="num">{euro(-n(c.solde))}</td></tr>
+                  {comptesBilan.filter((c) => c.type === 'passif').map((c) => (
+                    <tr key={c.numero_compte}>
+                      <td className="code">{c.numero_compte}</td>
+                      <td>{c.nom_compte}</td>
+                      <td className="num">{euro(-n(c.solde))}</td>
+                    </tr>
                   ))}
-                  <tr><td className="code">—</td><td>Résultat de l'exercice</td><td className="num">{euro(etats.bilan.resultat_exercice)}</td></tr>
+                  <tr>
+                    <td colSpan="3"><strong>Capitaux propres</strong></td>
+                  </tr>
+                  <tr>
+                    <td>—</td>
+                    <td>Résultat antérieur reporté</td>
+                    <td className="num">
+                      {euro(etats.bilan.resultat_anterieur)}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>—</td>
+                    <td>Résultat de l'exercice</td>
+                    <td className="num">
+                      {euro(etats.bilan.resultat_exercice)}
+                    </td>
+                  </tr>
                 </tbody>
-                <tfoot><tr><td colSpan="2">Total passif</td><td className="num">{euro(etats.bilan.total_passif)}</td></tr></tfoot>
+                <tfoot>
+                  <tr>
+                    <td colSpan="2">Total passif</td>
+                    <td className="num">
+                      {euro(etats.bilan.total_passif)}
+                    </td>
+                  </tr>
+                </tfoot>
               </table>
             </section>
             <p className={'controle pleine-largeur ' + (Math.abs(n(etats.bilan.total_actif) - n(etats.bilan.total_passif)) < 0.005 ? 'ok' : 'ko')}>
               {Math.abs(n(etats.bilan.total_actif) - n(etats.bilan.total_passif)) < 0.005
-                ? '✓ Bilan équilibré : total actif = total passif' : '✗ Bilan déséquilibré : à vérifier'}
+                ? 'Bilan équilibré : total actif = total passif'
+                : 'Bilan déséquilibré : à vérifier'}
             </p>
           </div>
         )}
+        {onglet === 'resultats' && (
+          <>
+            {erreurResultat && (
+              <div className="alerte erreur">{erreurResultat}</div>
+            )}
 
-        {!chargement && onglet === 'resultats' && (
-          <div className="deux-colonnes">
-            <section className="carte-section sans-marge">
-              <h3 className="titre-section">Charges (classe 6)</h3>
-              <table className="tableau">
-                <tbody>
-                  {comptes.filter((c) => String(c.classe) === '6').map((c) => (
-                    <tr key={c.numero_compte}><td className="code">{c.numero_compte}</td><td>{c.nom_compte}</td><td className="num">{euro(c.solde)}</td></tr>
-                  ))}
-                </tbody>
-                <tfoot><tr><td colSpan="2">Total charges</td><td className="num">{euro(comptes.filter((c) => String(c.classe) === '6').reduce((s, c) => s + n(c.solde), 0))}</td></tr></tfoot>
-              </table>
-            </section>
-            <section className="carte-section sans-marge">
-              <h3 className="titre-section">Produits (classe 7)</h3>
-              <table className="tableau">
-                <tbody>
-                  {comptes.filter((c) => String(c.classe) === '7').map((c) => (
-                    <tr key={c.numero_compte}><td className="code">{c.numero_compte}</td><td>{c.nom_compte}</td><td className="num">{euro(-n(c.solde))}</td></tr>
-                  ))}
-                </tbody>
-                <tfoot><tr><td colSpan="2">Total produits</td><td className="num">{euro(-comptes.filter((c) => String(c.classe) === '7').reduce((s, c) => s + n(c.solde), 0))}</td></tr></tfoot>
-              </table>
-            </section>
-            <div className="indicateur accent pleine-largeur">
-              <div className="indicateur-libelle">Résultat de l'exercice (produits − charges)</div>
-              <div className="indicateur-valeur">{euro(etats?.bilan?.resultat_exercice)}</div>
-            </div>
-          </div>
+            {chargementResultat && (
+              <div className="alerte">Chargement…</div>
+            )}
+
+            {!chargementResultat && !erreurResultat &&
+              dateDebut && dateFin && resultatPeriode && (
+                <div className="deux-colonnes">
+
+                  <section className="carte-section sans-marge">
+                    <h3 className="titre-section">Charges (classe 6)</h3>
+                    <table className="tableau">
+                      <tbody>
+                        {detailResultat.filter((c) => c.classe === '6').map((c) => (
+                          <tr key={c.numero_compte}>
+                            <td className="code">{c.numero_compte}</td>
+                            <td>{c.nom_compte}</td>
+                            <td className="num">{euro(c.solde)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <td colSpan="2">Total charges</td>
+                          <td className="num">
+                            {euro(resultatPeriode.total_charges)}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </section>
+
+                  <section className="carte-section sans-marge">
+                    <h3 className="titre-section">Produits (classe 7)</h3>
+                    <table className="tableau">
+                      <tbody>
+                        {detailResultat.filter((c) => c.classe === '7').map((c) => (
+                          <tr key={c.numero_compte}>
+                            <td className="code">{c.numero_compte}</td>
+                            <td>{c.nom_compte}</td>
+                            <td className="num">{euro(-n(c.solde))}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <td colSpan="2">Total produits</td>
+                          <td className="num">
+                            {euro(resultatPeriode.total_produits)}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </section>
+
+                  <div className="indicateur accent pleine-largeur">
+                    <div className="indicateur-libelle">
+                      Résultat de la période (produits − charges)
+                    </div>
+                    <div className="indicateur-valeur">
+                      {euro(resultatPeriode.resultat)}
+                    </div>
+                  </div>
+
+                </div>
+              )}
+          </>
         )}
+
       </div>
     </div>
   );

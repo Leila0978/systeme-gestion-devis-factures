@@ -170,8 +170,7 @@ AS $$
         SELECT
             COALESCE(SUM(
                 CASE
-                    WHEN c.classe::text IN ('1','2','3','4','5')
-                         AND c.type::text = 'actif'
+                    WHEN c.type::text = 'actif'
                     THEN j.debit - j.credit
                     ELSE 0
                 END
@@ -179,8 +178,7 @@ AS $$
 
             COALESCE(SUM(
                 CASE
-                    WHEN c.classe::text IN ('1','2','3','4','5')
-                         AND c.type::text = 'passif'
+                    WHEN c.type::text = 'passif'
                     THEN j.credit - j.debit
                     ELSE 0
                 END
@@ -188,24 +186,79 @@ AS $$
 
             COALESCE(SUM(
                 CASE
-                    WHEN c.classe::text IN ('6','7')
+                    WHEN c.type::text IN ('charge', 'produit')
+                         AND j.id_exercice = p_id_exercice
                     THEN j.credit - j.debit
                     ELSE 0
                 END
-            ), 0) AS resultat
+            ), 0) AS resultat_courant,
+
+            COALESCE(SUM(
+                CASE
+                    WHEN c.type::text IN ('charge', 'produit')
+                         AND j.id_exercice <> p_id_exercice
+                    THEN j.credit - j.debit
+                    ELSE 0
+                END
+            ), 0) AS resultat_anterieur
 
         FROM v_journaux j
         JOIN compte_comptable c
             ON j.numero_compte = c.numero
-        WHERE j.id_exercice = p_id_exercice
-          AND j.date_ecriture <= p_date
+        WHERE j.date_ecriture <= p_date
     )
     SELECT
         p_id_exercice,
         p_date,
         actif,
         dettes,
-        resultat,
-        dettes + resultat
+        resultat_courant,
+        dettes + resultat_courant + resultat_anterieur
     FROM totaux;
+$$;
+
+-- B.4.2 : Consultation du compte de resultats par periode
+
+CREATE OR REPLACE FUNCTION fn_resultat_periode(
+    p_date_debut DATE,
+    p_date_fin DATE
+)
+RETURNS TABLE (
+    date_debut DATE,
+    date_fin DATE,
+    total_produits NUMERIC,
+    total_charges NUMERIC,
+    resultat NUMERIC
+)
+LANGUAGE SQL
+STABLE
+AS $$
+    SELECT
+        p_date_debut,
+        p_date_fin,
+
+        COALESCE(SUM(
+            CASE WHEN c.type = 'produit'
+            THEN j.credit - j.debit
+            ELSE 0 END
+        ), 0),
+
+        COALESCE(SUM(
+            CASE WHEN c.type = 'charge'
+            THEN j.debit - j.credit
+            ELSE 0 END
+        ), 0),
+
+        COALESCE(SUM(
+            CASE WHEN c.type IN ('produit', 'charge')
+            THEN j.credit - j.debit
+            ELSE 0 END
+        ), 0)
+
+    FROM v_journaux j
+    JOIN compte_comptable c
+        ON j.numero_compte = c.numero
+
+    WHERE j.date_ecriture BETWEEN p_date_debut
+                              AND p_date_fin;
 $$;
