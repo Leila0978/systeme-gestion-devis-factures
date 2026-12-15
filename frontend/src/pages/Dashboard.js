@@ -113,7 +113,7 @@ const Dashboard = () => {
 
       <div style={{ maxWidth: '1200px', padding: '16px 28px 28px' }} className="contenu-page">
         <div className="grille-indicateurs" style={{ marginBottom: '22px' }}>
-          {estInterne && (
+          {estInterne && !estComptable && (
             <div className="indicateur">
               <div className="indicateur-libelle">Clients</div>
               <div className="indicateur-valeur">{stats.clients}</div>
@@ -125,10 +125,12 @@ const Dashboard = () => {
               <div className="indicateur-valeur">{stats.collaborateurs}</div>
             </div>
           )}
-          <div className="indicateur">
-            <div className="indicateur-libelle">{estInterne ? 'Devis' : 'Mes demandes'}</div>
-            <div className="indicateur-valeur">{stats.devis}</div>
-          </div>
+          {!estComptable && (
+            <div className="indicateur">
+              <div className="indicateur-libelle">{estInterne ? 'Devis' : 'Mes demandes'}</div>
+              <div className="indicateur-valeur">{stats.devis}</div>
+            </div>
+          )}
           <div className="indicateur">
             <div className="indicateur-libelle">{estInterne ? 'Factures émises' : 'Mes factures'}</div>
             <div className="indicateur-valeur">{stats.factures}</div>
@@ -144,10 +146,10 @@ const Dashboard = () => {
           <div className="actions-rapides">
             {estClient && <a className="action-rapide principale" href="/devis">Nouvelle demande de devis</a>}
             {isAdmin && <a className="action-rapide principale" href="/devis">Traiter les demandes de devis</a>}
-            <a className="action-rapide" href="/devis">{estInterne ? 'Tous les devis' : 'Mes demandes'}</a>
+            {!estComptable && <a className="action-rapide" href="/devis">{estInterne ? 'Tous les devis' : 'Mes demandes'}</a>}
             <a className="action-rapide" href="/factures">{estInterne ? 'Toutes les factures' : 'Mes factures'}</a>
             {peut('etats', 'L') && <a className="action-rapide" href="/tva">État de TVA</a>}
-            {estInterne && <a className="action-rapide" href="/clients">{estComptable ? 'Clients (lecture)' : 'Clients'}</a>}
+            {estInterne && !estComptable && <a className="action-rapide" href="/clients">Clients</a>}
             {peut('utilisateurs', 'L') && <a className="action-rapide" href="/comptes">Comptes et rôles</a>}
             <a className="action-rapide" href="/produits">Nos produits solaires</a>
             {estClient && <button className="action-rapide" onClick={() => setShowEditProfile(true)}>Modifier mes informations</button>}
