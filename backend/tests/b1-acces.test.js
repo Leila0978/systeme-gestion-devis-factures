@@ -106,7 +106,7 @@ describe('B.1.1 — Créer et gérer les comptes et les rôles', () => {
 
 // ---------------------------------------------------------------- B.1.2
 describe('B.1.2 — Chaque rôle a les bons accès', () => {
-  cas('B.1.2-1', 'Le comptable lit les devis', 200, async () =>
+  cas('B.1.2-1', 'Le comptable ne lit plus les devis (demande du prof)', 403, async () =>
     (await request(app).get('/api/devis').set(bearer(CPT))).status);
   cas('B.1.2-2', 'Le comptable lit les factures', 200, async () =>
     (await request(app).get('/api/factures').set(bearer(CPT))).status);
@@ -119,12 +119,9 @@ describe('B.1.2 — Chaque rôle a les bons accès', () => {
   });
   cas('B.1.2-5', 'L\'admin lit la liste des comptes', 200, async () =>
     (await request(app).get('/api/permissions/comptes').set(bearer(ADM))).status);
-  cas('B.1.2-6', 'Le comptable voit les clients sans téléphone, e-mail ni notes', true, async () => {
-    const r = await request(app).get('/api/clients').set(bearer(CPT));
-    const c = r.body.data[0] || {};
-    return r.status === 200 && 'nom' in c && 'numero_tva' in c && !('telephone' in c) && !('email' in c) && !('notes' in c);
-  });
-  cas('B.1.2-7', 'L\'écran reçoit les bons droits du comptable', 'devis:L etats:L ecritures:CLV', async () => {
+  cas('B.1.2-6', 'Le comptable ne voit plus la liste des clients (demande du prof)', 403, async () =>
+    (await request(app).get('/api/clients').set(bearer(CPT))).status);
+  cas('B.1.2-7', 'L\'écran reçoit les bons droits du comptable', 'devis: etats:L ecritures:CLV', async () => {
     const d = (await request(app).get('/api/permissions/moi').set(bearer(CPT))).body.data.droits;
     return `devis:${d.devis} etats:${d.etats} ecritures:${d.ecritures}`;
   });

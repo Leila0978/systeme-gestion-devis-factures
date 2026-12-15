@@ -1,25 +1,26 @@
 import React from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../utils/AuthContext';
+import { peut } from '../permissions/droits';
 
 function Layout() {
   const { logout, user } = useAuth();
   const location = useLocation();
-  const isAdmin = user?.role === 'admin';
+  const estInterne = user && user.role !== 'client';
 
+  // Chaque menu suit la matrice des droits (permissions/matrice.js) :
+  // par exemple le comptable ne voit plus « Devis » ni « Clients » (demande du prof, point 4).
   const menuItems = [
-    { path: '/', label: '📊 Dashboard', showFor: 'all' },
-    { path: '/clients', label: '👥 Mes Clients', showFor: 'admin' },
-    { path: '/devis', label: '📄 Devis', showFor: 'all' },
-    { path: '/factures', label: '📑 Factures', showFor: 'all' },
-    { path: '/paiements', label: '💳 Paiements', showFor: 'all' },
-    { path: '/produits', label: '📦 Produits', showFor: 'all' },
-    { path: '/notifications', label: '🔔 Notifications', showFor: 'all' },
+    { path: '/', label: '📊 Dashboard', voir: true },
+    { path: '/clients', label: '👥 Mes Clients', voir: estInterne && peut('clients', 'L') },
+    { path: '/devis', label: '📄 Devis', voir: peut('devis', 'L') },
+    { path: '/factures', label: '📑 Factures', voir: peut('factures', 'L') },
+    { path: '/paiements', label: '💳 Paiements', voir: true },
+    { path: '/produits', label: '📦 Produits', voir: true },
+    { path: '/notifications', label: '🔔 Notifications', voir: true },
   ];
 
-  const filteredMenu = menuItems.filter(item => 
-    item.showFor === 'all' || (item.showFor === 'admin' && isAdmin)
-  );
+  const filteredMenu = menuItems.filter(item => item.voir);
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh' }}>
