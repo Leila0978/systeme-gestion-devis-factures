@@ -53,6 +53,11 @@ Copier `backend\.env.example` en `backend\.env`, puis y mettre :
 - `PEPPOL_API_URL=http://localhost:4000`, `PEPPOL_API_KEY=cle-de-test` et `PEPPOL_TIMEOUT_MS=30000` ;
 - `EMAIL_USER=omc.projet.si2026@gmail.com` et `EMAIL_PASSWORD` : le mot de passe d'application de 16 lettres, sans espaces (donné en privé). Sans ces deux lignes, l'application fonctionne, mais n'envoie pas d'e-mail.
 
+Facultatif :
+
+- `MODULE_COMPTABLE=0` coupe le module comptable : devis, factures, PDF, e-mail et PEPPOL fonctionnent toujours, sans écriture comptable (voir `docs/MODULE-COMPTABLE.md`). `1` ou absent : module activé.
+- `PEPPOL_FOURNISSEUR=peppyrus` et `PEPPOL_API_KEY=<clé du portail customer.test.peppyrus.be>` envoient les factures sur l'environnement de test de Peppyrus au lieu de la plateforme simulée.
+
 Enregistrer le fichier. Il ne doit jamais être envoyé sur GitHub (il est dans `.gitignore`).
 
 ## 4. Lancer, dans cet ordre
@@ -74,7 +79,7 @@ Un terminal pour chacun, à laisser ouvert. Sous Windows, écrire `npm.cmd` et n
 | Comptable | comptable@omc.be | Comptable123! |
 | Client | jean.dupont@example.com | client123 |
 
-Contrôle : sur une base neuve, connecté en admin, le tableau de bord affiche 5 clients, 3 devis et 2 factures émises (montant dû : 1 185,80 €).
+Contrôle : sur une base neuve, connecté en admin, le tableau de bord affiche 5 clients, 3 devis et 2 factures émises (montant dû : 1 210,00 €).
 
 ## 6. Tests automatiques
 
@@ -84,8 +89,11 @@ Depuis le dossier `backend` :
 npm.cmd run test:b1       # rôles et droits (partie 1)
 npm.cmd run test:compta   # paiement, note de crédit, balance, bilan (partie 2)
 npm.cmd run test:peppol   # PEPPOL (partie 5) ; psql doit être dans le PATH
-npx jest tests/tva.unit.test.js   # calculs de TVA (partie 3)
+npm.cmd run test:tva      # calculs et état de TVA (partie 3)
+npm.cmd run test:peppyrus # connecteur Peppyrus, sans réseau : 6 essais
 ```
+
+Les tests créent leurs propres données : la démonstration n'est pas modifiée.
 
 ## 7. En cas de problème
 
@@ -97,14 +105,16 @@ npx jest tests/tva.unit.test.js   # calculs de TVA (partie 3)
 | « npm.ps1 ne peut pas être chargé » | PowerShell bloque les scripts | Écrire `npm.cmd` au lieu de `npm` |
 | « Facture créée — e-mail non envoyé » et « Invalid login: 535 » dans le terminal du serveur | Mot de passe d'application faux, ou créé sur un autre compte Google | Recréer le mot de passe d'application sur le compte du projet, corriger `EMAIL_PASSWORD`, relancer le serveur |
 
-## 8. Ouvrir l'application sur un téléphone (lien temporaire)
+## 8. Version en ligne (téléphone, démonstration)
 
-Pour une démonstration, l'application qui tourne sur ce PC peut être ouverte depuis un téléphone, en HTTPS, avec un lien Cloudflare gratuit et temporaire. Installer une fois : `winget install --id Cloudflare.cloudflared`.
+L'application tourne aussi en ligne, gratuitement : **https://systeme-gestion-devis-factures.onrender.com** (mêmes comptes de test qu'à la section 5).
 
-1. Lancer les écrans avec, avant `npm.cmd start` : `$env:DANGEROUSLY_DISABLE_HOST_CHECK = "true"` (sinon l'écran refuse le lien).
-2. Dans un autre terminal : `cloudflared tunnel --url http://localhost:3000`, puis ouvrir le lien `https://….trycloudflare.com` affiché.
+- Site et API : un service gratuit Render, relié à la branche `main` (chaque `git push` redéploie en 4 à 5 minutes).
+- Base : PostgreSQL gratuit chez Neon. Pour la remettre à zéro avec le scénario du prof : `bash deploiement/charger-base-en-ligne.sh "<adresse Neon>"`.
+- La plateforme PEPPOL simulée tourne dans le même service (`PEPPOL_SIMU_INTEGRE=1`) ; l'envoi d'e-mails est désactivé en ligne.
+- Le service gratuit s'endort après 15 minutes sans visite : la première ouverture prend environ une minute.
 
-Le lien marche tant que le PC reste allumé et que ce terminal reste ouvert ; il change à chaque relance. Le fermer après la démonstration : toute personne qui a le lien voit la page de connexion.
+Détails : `deploiement/LISEZ-MOI.md`.
 
 ## 9. Sauvegarde et restauration
 
