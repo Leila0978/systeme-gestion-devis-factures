@@ -116,6 +116,7 @@ function calculerFacturesVente(lignes) {
         type_document: l.type_document,
         signe: l.type_document === 'note_credit' ? -1 : 1,
         remise: toCents(l.remise),
+        ajustement: toCents(l.ajustement_tva || 0), // solde après acompte : écart d'arrondi (migrations/solde_tva_ajustement.sql)
         bases: [],
       });
     }
@@ -133,13 +134,15 @@ function calculerFacturesVente(lignes) {
     });
     f.parTaux = new Map();
     f.tva = 0;
-    for (const b of f.bases) {
+    f.bases.forEach((b, i) => {
       const base = f.signe * b.base;
-      const tva = tvaSurBase(base, b.taux); // arrondi taux par taux, facture par facture
+      // arrondi taux par taux, facture par facture ; l'ajustement du solde va au taux le plus élevé
+      const tva = tvaSurBase(base, b.taux) + (i === 0 ? f.signe * f.ajustement : 0);
       f.parTaux.set(b.taux, { base, tva });
       f.tva += tva;
-    }
+    });
     delete f.bases;
+    delete f.ajustement;
   }
   return factures;
 }

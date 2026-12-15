@@ -10,7 +10,7 @@
  *  - les colonnes de la partie 2 (ligne_facture.intitule, ligne_facture.id_taux → taux_tva)
  *    sont utilisées si elles existent, sans être obligatoires.
  */
-const { ventiler } = require('./montants');
+const { ventiler, enCentimes } = require('./montants');
 const { normaliserBce } = require('./identifiants');
 
 const PAYS = {
@@ -41,9 +41,11 @@ async function colonnesOptionnelles(db) {
     `SELECT table_name, column_name FROM information_schema.columns
       WHERE table_schema = current_schema()
         AND ((table_name = 'ligne_facture' AND column_name IN ('intitule', 'id_taux'))
-          OR (table_name = 'taux_tva' AND column_name = 'taux'))`);
+          OR (table_name = 'taux_tva' AND column_name = 'taux')
+          OR (table_name = 'facture' AND column_name = 'ajustement_tva'))`);
   const a = (t, c) => rows.some((r) => r.table_name === t && r.column_name === c);
-  colonnes = { intitule: a('ligne_facture', 'intitule'), idTaux: a('ligne_facture', 'id_taux') && a('taux_tva', 'taux') };
+  colonnes = { intitule: a('ligne_facture', 'intitule'), idTaux: a('ligne_facture', 'id_taux') && a('taux_tva', 'taux'),
+    ajustement: a('facture', 'ajustement_tva') };
   return colonnes;
 }
 
@@ -89,8 +91,10 @@ async function lireLignesDevis(db, idDevis) {
  * @param {number} idFacture
  */
 async function lireFacture(db, idFacture) {
+  const c = await colonnesOptionnelles(db);
   const { rows: fr } = await db.query(
     `SELECT f.id_facture, f.numero_facture, f.date_emission, f.date_echeance,
+            ${c.ajustement ? 'f.ajustement_tva' : '0 AS ajustement_tva'},
             f.montant_ht, f.montant_tva, f.montant_ttc, f.remise, f.statut_paiement, f.id_devis,
             c.id_client, c.id_utilisateur AS client_utilisateur, c.nom, c.prenom,
             c.type_client, c.numero_tva, c.adresse, c.code_postal, c.ville, c.pays, c.email
@@ -140,7 +144,7 @@ async function lireFacture(db, idFacture) {
     },
     lignes,
     sourceLignes,
-    ventilation: ventiler(lignes),
+    ventilation: ventiler(lignes, enCentimes(f.ajustement_tva || 0)),
   };
 }
 

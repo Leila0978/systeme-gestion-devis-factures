@@ -1,5 +1,6 @@
 /**
- * Test des scénarios (18 étapes) : inscription, client particulier, client professionnel.
+ * Test des scénarios (21 étapes) : inscription, client particulier, client professionnel,
+ * et solde après acompte avec des montants qui posent un problème d'arrondi (test du prof).
  * Chaque scénario suit le parcours complet de l'application par l'API, avec les vrais rôles :
  *   inscription → demande de devis (client) → acceptation et facture (admin)
  *   → écriture comptable automatique → paiement (comptable) / PEPPOL / note de crédit.
@@ -12,7 +13,7 @@ const request = require('supertest');
 const app = require('../src/server');
 const { sequelize } = require('../src/config/database');
 
-jest.setTimeout(30000);
+jest.setTimeout(60000);
 
 const S = Date.now(); // suffixe unique : le test peut être relancé sans nettoyer la base
 const bearer = (t) => ({ Authorization: `Bearer ${t}` });
@@ -187,6 +188,53 @@ describe('Scénario 3 — Client professionnel : acompte, solde, PEPPOL, note de
     const r = await request(app).get('/api/comptabilite/balance').set(bearer(CPT));
     expect(r.status).toBe(200);
     const somme = (k) => r.body.data.reduce((s, x) => s + parseFloat(x[k]), 0);
+    expect(somme('total_debit')).toBeCloseTo(somme('total_credit'), 2);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Bug signalé par le prof : sur 120 devis, l'acompte de 30 % passait toujours mais le solde
+// était refusé ~1 fois sur 4 (« dépasse le reste à facturer » / « le solde doit être égal au
+// reste à facturer »), car la TVA arrondie facture par facture s'écarte d'1 centime du devis.
+// Ces 12 montants HT produisent tous cet écart (calculé à l'avance).
+const MONTANTS_ARRONDI = [5295.01, 4813.25, 8370.36, 8093.08, 4770.22, 6298.69, 9552.15, 3428.49, 334.06, 6910.98, 9947.69, 9340.40];
+
+describe('Scénario 4 — Solde après acompte de 30 % : arrondis de TVA', () => {
+  let CL;
+  const soldes = [];
+  beforeAll(async () => { CL = await connexion(`pro.${S}@test.be`, 'Client1234!'); });
+
+  test('S19 12 devis « difficiles » : acompte puis solde toujours acceptés, acompte + solde = devis au centime', async () => {
+    for (const prix of MONTANTS_ARRONDI) {
+      const d = await request(app).post('/api/devis').set(bearer(CL))
+        .send({ notes: `Arrondi ${prix}`, lignes: [{ description_personnalisee: 'Installation', quantite: 1, prix_unitaire: prix }] });
+      expect(d.status).toBe(201);
+      const id = d.body.data.id_devis;
+      const ttcDevis = parseFloat(d.body.data.montant_ttc);
+      await request(app).patch(`/api/devis/${id}/statut`).set(bearer(ADM)).send({ statut: 'accepte' });
+      const a = await request(app).post(`/api/devis/${id}/convertir-facture`).set(bearer(ADM)).send({ type: 'acompte', pourcentage: 30 });
+      expect(a.status).toBe(201);
+      const s = await request(app).post(`/api/devis/${id}/convertir-facture`).set(bearer(ADM)).send({ type: 'solde' });
+      if (s.status !== 201) throw new Error(`Solde refusé pour ${prix} € : ${s.body.message}`);
+      const total = Math.round((parseFloat(a.body.data.montant_ttc) + parseFloat(s.body.data.montant_ttc)) * 100);
+      expect(total).toBe(Math.round(ttcDevis * 100));
+      expect(Math.abs(parseFloat(s.body.data.ajustement_tva))).toBeLessThanOrEqual(0.01);
+      soldes.push(s.body.data);
+    }
+  });
+
+  test('S20 XML PEPPOL d\'un solde ajusté : TVA du XML = TVA de la facture', async () => {
+    const f = soldes.find((x) => parseFloat(x.ajustement_tva) !== 0) || soldes[0];
+    const r = await request(app).get(`/api/peppol/facture/${f.id_facture}/xml`).set(bearer(ADM));
+    expect(r.status).toBe(200);
+    const tvaXml = (r.text.match(/<cac:TaxTotal>\s*<cbc:TaxAmount[^>]*>([\d.]+)</) || [])[1];
+    expect(parseFloat(tvaXml)).toBeCloseTo(parseFloat(f.montant_tva), 2);
+  });
+
+  test('S21 la balance reste équilibrée après les soldes ajustés', async () => {
+    const r = await request(app).get('/api/comptabilite/balance').set(bearer(CPT));
+    expect(r.status).toBe(200);
+    const somme = (k) => r.body.data.reduce((t, x) => t + parseFloat(x[k]), 0);
     expect(somme('total_debit')).toBeCloseTo(somme('total_credit'), 2);
   });
 });

@@ -47,7 +47,12 @@ function tvaSurBase(baseCentimes, taux) {
  * Ventilation par taux à partir des lignes de facture.
  * @returns {{ parTaux: Array<{taux:string, base:number, tva:number}>, totalHt:number, totalTva:number }}
  */
-function ventiler(lignes) {
+/**
+ * @param {Array} lignes
+ * @param {number} [ajustement=0] centimes : écart d'arrondi d'une facture de solde
+ *   (TVA du devis − TVA déjà facturée), ajouté à la TVA du taux le plus élevé.
+ */
+function ventiler(lignes, ajustement = 0) {
   const groupes = new Map();
   for (const l of lignes) {
     const taux = normaliserTaux(l.tva);
@@ -58,6 +63,7 @@ function ventiler(lignes) {
   const parTaux = [...groupes.values()]
     .map((g) => ({ ...g, tva: tvaSurBase(g.base, g.taux) }))
     .sort((a, b) => Number(a.taux) - Number(b.taux));
+  if (ajustement && parTaux.length) parTaux[parTaux.length - 1].tva += ajustement;
   const totalHt = parTaux.reduce((s, g) => s + g.base, 0);
   const totalTva = parTaux.reduce((s, g) => s + g.tva, 0);
   return { parTaux, totalHt, totalTva };

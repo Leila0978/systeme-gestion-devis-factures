@@ -211,9 +211,11 @@ function dessiner(doc, { f, client, soc, lignes, devis, origine }) {
   ligneTotal('Total HT', euro(f.montant_ht));
   const tauxListe = Object.keys(bases).map(Number).sort((a, b) => b - a);
   if (tauxListe.length > 1) {
-    tauxListe.forEach((t) => {
+    tauxListe.forEach((t, i) => {
       const base = Math.round(bases[t] * (1 - remise / 100) * 100) / 100;
-      ligneTotal(`TVA ${pct(t)} sur ${euro(base)}`, euro(Math.round(base * t) / 100));
+      // solde après acompte : l'écart d'arrondi (ajustement_tva) va au taux le plus élevé, comme en base
+      const ajust = i === 0 ? Math.round(parseFloat(f.ajustement_tva || 0) * 100) : 0;
+      ligneTotal(`TVA ${pct(t)} sur ${euro(base)}`, euro((Math.round(base * t) + ajust) / 100));
     });
   } else {
     ligneTotal(tauxListe.length ? `TVA ${pct(tauxListe[0])}` : 'TVA', euro(f.montant_tva));

@@ -338,18 +338,29 @@ exports.convertirEnFacture = async (req, res) => {
         ht = parTaux.reduce((s, l) => s + l.base, 0) / 100;
         tva = parTaux.reduce((s, l) => s + Math.round(l.base * l.taux / 100), 0) / 100;
       }
+      // Solde après acompte/avancement : TVA du solde = TVA du devis − TVA déjà facturée.
+      // Arrondir la TVA sur chaque facture peut laisser 1 centime d'écart par taux avec le devis :
+      // l'écart est gardé dans ajustement_tva (accepté par la base pour un solde uniquement).
+      let ajustement = 0;
+      if (!copierLignesDuDevis && type === 'solde') {
+        const ecart = Math.round(parseFloat(reste.reste) * 100) - Math.round(ht * 100) - Math.round(tva * 100);
+        if (ecart !== 0 && Math.abs(ecart) <= parTaux.length) {
+          ajustement = ecart / 100;
+          tva = Math.round(tva * 100 + ecart) / 100;
+        }
+      }
       const ttc = Math.round((ht + tva) * 100) / 100;
 
       // 3. Facture en brouillon, puis ses lignes
       const [facture] = await q(
         `INSERT INTO facture (numero_facture, date_emission, date_echeance, montant_ht, montant_tva,
             montant_ttc, montant_restant, remise, id_client, id_devis, id_utilisateur,
-            type_document, type_facture, pourcentage, statut_document)
+            type_document, type_facture, pourcentage, statut_document, ajustement_tva)
          VALUES (:numero, CURRENT_TIMESTAMP, CURRENT_DATE + 30, :ht, :tva, :ttc, :ttc, :remise,
-            :client, :devis, :user, 'facture', :type, :pct, 'brouillon')
+            :client, :devis, :user, 'facture', :type, :pct, 'brouillon', :ajustement)
          RETURNING *`,
         { numero, ht, tva, ttc, remise, client: devis.id_client, devis: devis.id_devis,
-          user: req.user.id_utilisateur, type, pct: type === 'solde' ? null : pct });
+          user: req.user.id_utilisateur, type, pct: type === 'solde' ? null : pct, ajustement });
       let lignesPdf = lignes;
       if (copierLignesDuDevis) {
         await q(

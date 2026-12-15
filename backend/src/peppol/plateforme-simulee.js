@@ -76,7 +76,9 @@ function valider(xml) {
     const t = Number(un(x, 'cbc:Percent'));
     const base = cts(un(x, 'cbc:TaxableAmount'));
     regle('BR-S-08', parTaux.get(t) === base, `Base du taux ${t} % = somme des lignes à ce taux`);
-    regle('BR-S-09', Math.round(base * t / 100) === cts(un(x, 'cbc:TaxAmount')), `TVA du taux ${t} % = base × taux`);
+    // Le Schematron EN 16931 tolère un écart d'arrondi (± 1,00) ; on n'accepte ici qu'1 centime,
+    // le cas d'une facture de solde dont la TVA = TVA du devis − TVA déjà facturée.
+    regle('BR-S-09', Math.abs(Math.round(base * t / 100) - cts(un(x, 'cbc:TaxAmount'))) <= 1, `TVA du taux ${t} % = base × taux (± 1 centime)`);
   }
   regle('BR-S-08', sous.length === parTaux.size, 'Un sous-total par taux présent dans les lignes');
 
