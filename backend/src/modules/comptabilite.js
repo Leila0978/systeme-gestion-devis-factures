@@ -2,7 +2,7 @@
 const actif = () => process.env.MODULE_COMPTABLE !== '0';
 
 // Ressources de la matrice qui appartiennent à la comptabilité
-const RESSOURCES_COMPTABLES = ['ecritures', 'achats', 'etats'];
+const RESSOURCES_COMPTABLES = ['ecritures', 'achats', 'etats', 'comptabilite', 'cloture'];
 
 // Crée l'écriture d'une facture émise. Retourne son numéro, ou null si le module est coupé.
 const comptabiliserFacture = async (q, idFacture, idUtilisateur) => {

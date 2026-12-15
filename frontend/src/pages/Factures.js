@@ -196,7 +196,7 @@ const Factures = () => {
     rejete: { label: 'Rejetée — renvoyer', bg: '#f44336', bloque: false },
     erreur: { label: 'Erreur — renvoyer', bg: '#9c27b0', bloque: false },
   };
-  const etatPeppol = (id) => STATUTS_PEPPOL[peppolStatus[id]?.statut] || { label: 'Envoyer', bg: '#ff9800', bloque: false };
+  const etatPeppol = (id) => STATUTS_PEPPOL[peppolStatus[id]?.statut] || { label: 'Envoyer Peppol', bg: '#ff9800', bloque: false };
 
   const getStatutBadge = (f) => {
     if (f.statut_document === 'brouillon') return <span className="badge neutre">Brouillon</span>;
@@ -228,27 +228,26 @@ const Factures = () => {
 
       <div className="contenu-page" style={{ padding: '12px 28px 28px' }}>
         <section className="carte-section sans-marge">
-          <table className="tableau tableau-factures">
+          <table className="tableau tableau-factures cartes-mobile">
             <thead>
               <tr>
                 <th>N°</th>
                 {isAdmin && <th>Client</th>}
                 <th>Date</th>
-                <th>Échéance</th>
+                <th className="col-echeance">Échéance</th>
                 <th className="num">Montant TVAC</th>
                 {isAdmin && <th className="num">Reste à payer</th>}
                 <th>Statut</th>
-                <th>Documents</th>
-                {isAdmin && <th>PEPPOL</th>}
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {triees.length === 0 ? (
-                <tr><td colSpan={isAdmin ? 9 : 6} className="vide">{isAdmin ? 'Aucune facture.' : "Vous n'avez pas encore de factures."}</td></tr>
+                <tr><td colSpan={isAdmin ? 8 : 6} className="vide">{isAdmin ? 'Aucune facture.' : "Vous n'avez pas encore de factures."}</td></tr>
               ) : triees.map(f => (
                 <tr key={f.id_facture}>
-                  <td className="fort">
-                    {f.numero_facture}
+                  <td className="fort numero-doc">
+                    <span className="numero">{f.numero_facture}</span>
                     {f.type_document === 'note_credit' && f.id_facture_corrigee && (
                       <div className="discret petit">corrige {factures.find(x => x.id_facture === f.id_facture_corrigee)?.numero_facture || 'une facture'}</div>
                     )}
@@ -257,19 +256,19 @@ const Factures = () => {
                     )}
                   </td>
                   {isAdmin && (
-                    <td>
+                    <td data-label="Client" className="cellule-client">
                       <div>{f.Client?.nom} {f.Client?.prenom}</div>
                       <div className="discret petit">{f.Client?.email}</div>
                     </td>
                   )}
-                  <td>{dateFr(f.date_emission)}</td>
-                  <td>{dateFr(f.date_echeance)}</td>
-                  <td className="num fort">{f.type_document === 'note_credit' ? '−' : ''}{euro(f.montant_ttc || 0)}</td>
+                  <td data-label="Date" className="date">{dateFr(f.date_emission)}</td>
+                  <td data-label="Échéance" className="date col-echeance">{dateFr(f.date_echeance)}</td>
+                  <td data-label="Montant TVAC" className="num fort">{f.type_document === 'note_credit' ? '−' : ''}{euro(f.montant_ttc || 0)}</td>
                   {isAdmin && (
-                    <td className="num">{f.type_document === 'facture' && f.statut_document === 'emise' ? euro(f.montant_restant || 0) : '—'}</td>
+                    <td data-label="Reste à payer" className="num">{f.type_document === 'facture' && f.statut_document === 'emise' ? euro(f.montant_restant || 0) : '—'}</td>
                   )}
-                  <td>{getStatutBadge(f)}</td>
-                  <td>
+                  <td data-label="Statut">{getStatutBadge(f)}</td>
+                  <td data-label="Actions" className="cellule-actions">
                     <div className="groupe-boutons">
                       <button className="bouton petit secondaire" onClick={() => downloadPDF(f.id_facture, f.numero_facture)}>PDF</button>
                       {isAdmin && (
@@ -284,10 +283,7 @@ const Factures = () => {
                         <button className="bouton petit secondaire" onClick={() => ouvrirNoteCredit(f)}
                           title="Créer une note de crédit sur cette facture">Note de crédit</button>
                       )}
-                    </div>
-                  </td>
-                  {isAdmin && (
-                    <td>
+                      {isAdmin && f.statut_document === 'emise' && (<>
                       {peutEnvoyerPeppol ? (
                         <button
                           className={'bouton petit ' + (etatPeppol(f.id_facture).bloque ? 'secondaire' : '')}
@@ -302,8 +298,9 @@ const Factures = () => {
                       ) : (
                         peppolStatus[f.id_facture] && <span className="discret petit">{etatPeppol(f.id_facture).label.replace(' — renvoyer', '')}</span>
                       )}
-                    </td>
-                  )}
+                      </>)}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>

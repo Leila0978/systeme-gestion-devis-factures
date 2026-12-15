@@ -100,16 +100,16 @@ const ComptesRoles = () => {
 
         <div style={S.carte}>
           <h2 style={S.titre}>Comptes ({comptes.length})</h2>
-          <table style={S.table}>
+          <table style={S.table} className="cartes-mobile">
             <thead>
               <tr style={S.entete}><th style={S.th}>Nom</th><th style={S.th}>E-mail</th><th style={S.th}>Rôle</th><th style={S.th}>Actif</th><th style={S.th}>Créé le</th></tr>
             </thead>
             <tbody>
               {comptes.map((c) => (
                 <tr key={c.id_utilisateur} style={{ borderBottom: '1px solid #eee' }}>
-                  <td style={S.td}>{c.prenom} {c.nom}</td>
-                  <td style={S.td}>{c.email}</td>
-                  <td style={S.td}>
+                  <td style={S.td} className="titre-carte">{c.prenom} {c.nom}</td>
+                  <td style={S.td} data-label="E-mail">{c.email}</td>
+                  <td style={S.td} data-label="Rôle">
                     {peutModifier && c.role !== 'client' && c.id_utilisateur !== moi.id_utilisateur ? (
                       <select value={c.role} onChange={(e) => changerRole(c, e.target.value)} style={S.champ}>
                         {rolesPossibles.map((r) => <option key={r} value={r}>{LIBELLES_ROLES[r]}</option>)}
@@ -118,8 +118,8 @@ const ComptesRoles = () => {
                       <span style={S.badge}>{LIBELLES_ROLES[c.role] || c.role}</span>
                     )}
                   </td>
-                  <td style={S.td}>{c.actif === false ? 'Non' : 'Oui'}</td>
-                  <td style={S.td}>{date(c.date_creation)}</td>
+                  <td style={S.td} data-label="Actif">{c.actif === false ? 'Non' : 'Oui'}</td>
+                  <td style={S.td} data-label="Créé le">{date(c.date_creation)}</td>
                 </tr>
               ))}
             </tbody>

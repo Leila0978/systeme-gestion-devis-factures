@@ -56,15 +56,14 @@ const Dashboard = () => {
         }
       }
       
-      // Seuls les documents émis comptent ; une note de crédit diminue le montant dû
+      // Seules les factures émises comptent. Le « reste à payer » de chaque facture tient déjà compte
+      // de ses paiements ET de ses notes de crédit : on ne les soustrait donc pas une deuxième fois.
       const emis = facturesData.filter(f => (f.statut_document || 'emise') === 'emise');
       const factures = emis.filter(f => (f.type_document || 'facture') === 'facture');
-      const notes = emis.filter(f => f.type_document === 'note_credit');
       setStats({
         devis: devisData.length,
         factures: factures.length,
-        montant: factures.reduce((sum, f) => sum + parseFloat(f.montant_restant || 0), 0)
-               - notes.reduce((sum, f) => sum + parseFloat(f.montant_ttc || 0), 0),
+        montant: Math.max(0, factures.reduce((sum, f) => sum + parseFloat(f.montant_restant || 0), 0)),
         clients: clientsCount,
         collaborateurs: collaborateursCount
       });
