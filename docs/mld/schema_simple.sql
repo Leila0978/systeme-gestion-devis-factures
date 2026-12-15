@@ -214,6 +214,7 @@ CREATE TABLE facture
     montant_ht           DECIMAL(10,2),
     montant_tva          DECIMAL(10,2),
     montant_ttc          DECIMAL(10,2),
+    ajustement_tva       DECIMAL(12,2) NOT NULL,
     montant_paye         DECIMAL(10,2),
     montant_restant      DECIMAL(10,2),
     conditions_paiement  TEXT,
@@ -269,10 +270,14 @@ CREATE TABLE facture_achat
     montant_ht         DECIMAL(12,2) NOT NULL,
     tva_deductible     DECIMAL(12,2) NOT NULL,
     montant_ttc        DECIMAL(12,2) NOT NULL,
+    type_document      VARCHAR(12) NOT NULL,
+    motif              VARCHAR(255),
     date_creation      TIMESTAMP NOT NULL,
     id_fournisseur     INTEGER NOT NULL,
+    id_achat_corrige   INTEGER,
     CONSTRAINT pk_facture_achat PRIMARY KEY (id_facture_achat),
-    CONSTRAINT fk_facture_achat_fournisseur FOREIGN KEY (id_fournisseur) REFERENCES fournisseur(id_fournisseur)
+    CONSTRAINT fk_facture_achat_fournisseur FOREIGN KEY (id_fournisseur) REFERENCES fournisseur(id_fournisseur),
+    CONSTRAINT fk_facture_achat_corrige FOREIGN KEY (id_achat_corrige) REFERENCES facture_achat(id_facture_achat)
 );
 
 CREATE TABLE ligne_facture_achat

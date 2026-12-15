@@ -221,6 +221,7 @@ CREATE TABLE facture (
     montant_ht            DECIMAL(10,2) DEFAULT 0.00,
     montant_tva           DECIMAL(10,2) DEFAULT 0.00,
     montant_ttc           DECIMAL(10,2) DEFAULT 0.00,
+    ajustement_tva        DECIMAL(12,2) NOT NULL DEFAULT 0, -- correction d'un centime de TVA sur la facture de solde
     montant_paye          DECIMAL(10,2) DEFAULT 0.00,
     montant_restant       DECIMAL(10,2) DEFAULT 0.00,
     conditions_paiement   TEXT,
@@ -278,7 +279,14 @@ CREATE TABLE facture_achat (
     montant_ttc         DECIMAL(12,2) NOT NULL,
     date_creation       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     id_fournisseur      INTEGER NOT NULL REFERENCES fournisseur(id_fournisseur),
-    UNIQUE (id_fournisseur, numero_fournisseur) -- pas deux fois la même facture
+    -- note de crédit d'achat : même table, liée à la facture d'achat corrigée
+    type_document       VARCHAR(12) NOT NULL DEFAULT 'facture',
+    id_achat_corrige    INTEGER REFERENCES facture_achat(id_facture_achat),
+    motif               VARCHAR(255),
+    UNIQUE (id_fournisseur, numero_fournisseur), -- pas deux fois la même facture
+    CONSTRAINT ck_achat_type_document CHECK (
+        (type_document = 'facture' AND id_achat_corrige IS NULL)
+        OR (type_document = 'note_credit' AND id_achat_corrige IS NOT NULL))
 );
 
 CREATE TABLE ligne_facture_achat (

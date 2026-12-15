@@ -31,7 +31,8 @@ const Dashboard = () => {
   const fetchStats = async () => {
     try {
       const config = { headers: { Authorization: `Bearer ${token}` } };
-      const devisRes = await axios.get('/api/devis', config);
+      // Le comptable n'a plus accès aux devis (point 4) : on ne les charge que si le rôle a le droit
+      const devisRes = peut('devis', 'L') ? await axios.get('/api/devis', config) : { data: { data: [] } };
       let devisData = devisRes.data.data || [];
       const facturesRes = await axios.get('/api/factures', config);
       let facturesData = facturesRes.data.data || [];
@@ -43,7 +44,7 @@ const Dashboard = () => {
       
       let clientsCount = 0;
       let collaborateursCount = 0;
-      if (estInterne) {
+      if (estInterne && peut('clients', 'L')) {
         try {
           const clientsRes = await axios.get('/api/clients', config);
           clientsCount = clientsRes.data.data?.length || 0;

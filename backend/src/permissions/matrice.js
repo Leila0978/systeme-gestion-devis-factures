@@ -27,8 +27,9 @@ const MATRICE = {
   utilisateurs:          { super_admin: 'CLM', admin: 'L',   comptable: '',    client: ''   },
   audit:                 { super_admin: 'L',   admin: '',    comptable: '',    client: ''   },
   entreprise:            { super_admin: 'CLM', admin: 'L',   comptable: 'L',   client: ''   },
-  clients:               { super_admin: 'CLM', admin: 'CLM', comptable: 'L',   client: 'LM' },
-  devis:                 { super_admin: 'CLM', admin: 'CLM', comptable: 'L',   client: 'CL' },
+  // Demande du prof (point 4) : le comptable ne voit que les factures, plus les clients ni les devis
+  clients:               { super_admin: 'CLM', admin: 'CLM', comptable: '',    client: 'LM' },
+  devis:                 { super_admin: 'CLM', admin: 'CLM', comptable: '',    client: 'CL' },
   // Demande du prof : c'est le CLIENT qui accepte ou refuse son devis (V = valider), pas l'admin
   reponse_devis:         { super_admin: '',    admin: '',    comptable: '',    client: 'V'  },
   factures:              { super_admin: 'CL',  admin: 'CL',  comptable: 'L',   client: 'L'  },
