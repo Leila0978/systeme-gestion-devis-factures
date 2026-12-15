@@ -25,7 +25,7 @@ sequenceDiagram
     API->>DB: COMMIT
     API-->>F: 201 « Note NC-… émise et comptabilisée »
 
-    opt écritures inverses du comptable (boutons ajoutés par la tâche 2)
+    opt (prévu) écritures inverses du comptable — boutons ajoutés par le patch des écritures inverses
         K->>API: Rembourser la note si la facture était déjà payée (date, montant, référence du virement)
         API->>DB: SELECT enregistrer_remboursement(…)
         Note over API,DB: écriture BAN : 400 Clients D / 550 Banque C<br/>refus si le total remboursé dépasse la note (RB-2)

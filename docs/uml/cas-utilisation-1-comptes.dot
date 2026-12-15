@@ -33,5 +33,7 @@ digraph CU {
   SuperAdmin -> UC05;
   Admin -> UC06;
   Comptable -> UC06;
-  UC05 -> UC04 [style=dashed, arrowhead=vee, color="#c2571b", fontcolor="#c2571b", label="«include»\n(modification notée)", constraint=false];
+  N0 [shape=note, style=filled, fillcolor="#fffbe6", color="#b8a000", fontsize=10, label="chaque modification est écrite\ndans le journal d'audit"];
+  UC05 -> N0 [style=dotted, arrowhead=none, color="#b8a000"];
+  { rank=max; N0; }
 }

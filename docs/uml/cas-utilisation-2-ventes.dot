@@ -17,12 +17,13 @@ digraph CU {
       UC10 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Gérer les clients"];
       UC11 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Gérer le catalogue de produits"];
       UC13 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Créer / modifier un devis\n(lignes, taux de TVA, remise)"];
-      UC14 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Accepter ou refuser un devis"];
+      UC21 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Envoyer le devis au client"];
       UC15 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Convertir un devis en facture\n(acompte, avancement, solde)"];
       UC16 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Créer une note de crédit"];
       UC17 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Envoyer une facture via PEPPOL"];
-      UC20 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Consulter les clients,\ndevis et factures"];
+      UC20 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Consulter les factures"];
       UC12 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Demander un devis"];
+      UC14 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Accepter ou refuser un devis"];
       UC18 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Consulter ses devis et factures\n(télécharger le PDF)"];
       UC19 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Consulter / modifier sa fiche"];
     subgraph cluster_p1 { label="Module comptable"; style="rounded,dashed"; color="#888888"; fontsize=11;
@@ -38,18 +39,20 @@ digraph CU {
   Admin -> UC10;
   Admin -> UC11;
   Admin -> UC13;
-  Admin -> UC14;
+  Admin -> UC21;
   Admin -> UC15;
   Admin -> UC16;
   Admin -> UC17;
   Admin -> UC30 [style=invis];
   Comptable -> UC20;
   Client -> UC12;
+  Client -> UC14;
   Client -> UC18;
   Client -> UC19;
   UC17 -> Peppol [label="envoie l'XML UBL"];
   UC15 -> Email [label="envoie le PDF"];
   UC15 -> UC30 [style=dashed, arrowhead=vee, color="#c2571b", fontcolor="#c2571b", label="«include»", constraint=false];
   UC16 -> UC30 [style=dashed, arrowhead=vee, color="#c2571b", fontcolor="#c2571b", label="«include»", constraint=false];
-  UC15 -> UC14 [style=dashed, arrowhead=vee, color="#c2571b", fontcolor="#c2571b", label="«include»\n(devis accepté)", constraint=false];
+  N0 [shape=note, style=filled, fillcolor="#fffbe6", color="#b8a000", fontsize=10, label="précondition :\ndevis accepté par le client"];
+  UC15 -> N0 [style=dotted, arrowhead=none, color="#b8a000"];
 }

@@ -1,6 +1,6 @@
 # Séquence — Note de crédit → écriture inverse
 
-L'admin crée une note de crédit sur une facture émise. La note crée une **écriture inverse** dans le journal **NCV** (les débits et crédits de la facture sont inversés). Le bloc *opt* montre les deux autres écritures inverses du comptable : **remboursement** (400 D / 550 C) et **contre-passation** (boutons ajoutés par la tâche 2). Code : `facture.controller.js` (`creerNoteCredit`), fonctions SQL `comptabiliser_facture`, `enregistrer_remboursement`, `contre_passer`.
+L'admin crée une note de crédit sur une facture émise. La note crée une **écriture inverse** dans le journal **NCV** (les débits et crédits de la facture sont inversés). Le bloc *opt* **(prévu)** montre les deux autres écritures inverses du comptable : **remboursement** (400 D / 550 C) et **contre-passation**. Les fonctions existent déjà dans la base ; les boutons arrivent avec le patch des écritures inverses. Code : `facture.controller.js` (`creerNoteCredit`), fonctions SQL `comptabiliser_facture`, `enregistrer_remboursement`, `contre_passer`.
 
 ![Séquence — Note de crédit → écriture inverse](sequence-note-credit-ecriture-inverse.png)
 
@@ -34,7 +34,7 @@ sequenceDiagram
     API->>DB: COMMIT
     API-->>F: 201 « Note NC-… émise et comptabilisée »
 
-    opt écritures inverses du comptable (boutons ajoutés par la tâche 2)
+    opt (prévu) écritures inverses du comptable — boutons ajoutés par le patch des écritures inverses
         K->>API: Rembourser la note si la facture était déjà payée (date, montant, référence du virement)
         API->>DB: SELECT enregistrer_remboursement(…)
         Note over API,DB: écriture BAN : 400 Clients D / 550 Banque C<br/>refus si le total remboursé dépasse la note (RB-2)
