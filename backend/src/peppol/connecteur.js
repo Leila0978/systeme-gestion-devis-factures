@@ -51,12 +51,14 @@ function normaliserReponse(corps) {
 function creerConnecteur(config = {}) {
   const fournisseur = String(config.fournisseur ?? process.env.PEPPOL_FOURNISSEUR ?? '').toLowerCase();
   if (fournisseur === 'peppyrus') return creerConnecteurPeppyrus(config);
-  const url = (config.url ?? process.env.PEPPOL_API_URL ?? '').replace(/\/$/, '');
-  const cle = config.cle ?? process.env.PEPPOL_API_KEY ?? '';
   const delaiMs = Number(config.delaiMs ?? process.env.PEPPOL_TIMEOUT_MS ?? 30000);
   const _fetch = config.fetch ?? globalThis.fetch;
 
   async function appel(chemin, options = {}) {
+    // Adresse et clé lues à chaque appel (et non au chargement du module) : en ligne, le simulateur
+    // intégré (PEPPOL_SIMU_INTEGRE=1) ne fixe PEPPOL_API_URL qu'au démarrage du serveur.
+    const url = (config.url ?? process.env.PEPPOL_API_URL ?? '').replace(/\/$/, '');
+    const cle = config.cle ?? process.env.PEPPOL_API_KEY ?? '';
     if (!url) throw new ErreurConnecteur('indisponible', 'PEPPOL_API_URL non configurée');
     const ctrl = new AbortController();
     const minuteur = setTimeout(() => ctrl.abort(), delaiMs);
