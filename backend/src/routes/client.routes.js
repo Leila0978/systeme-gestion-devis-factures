@@ -4,6 +4,17 @@ const { Client } = require('../models');
 const { autoriser } = require('../permissions/autoriser');
 const { CHAMPS_CLIENT_POUR_COMPTABLE } = require('../permissions/matrice');
 const { filtreClient, refusAutreClient } = require('../permissions/proprietaire');
+const { tvaBelgeValide } = require('../peppol/identifiants');
+
+// Règle métier : un client professionnel doit avoir un numéro de TVA.
+// Pour un numéro belge, on vérifie aussi le format et la clé de contrôle.
+function erreurTvaClient(type, tva) {
+  if (type !== 'professionnel') return null;
+  const t = String(tva || '').replace(/[\s.\-]/g, '').toUpperCase();
+  if (!t) return 'Un client professionnel doit avoir un numéro de TVA.';
+  if (t.startsWith('BE') && !tvaBelgeValide(t)) return 'Numéro de TVA belge invalide (format attendu : BE0123456749).';
+  return null;
+}
 
 // Le comptable voit les clients avec des champs limités (pas de téléphone, e-mail ni notes).
 const attributsPour = (role) => (role === 'comptable' ? CHAMPS_CLIENT_POUR_COMPTABLE : undefined);
@@ -38,6 +49,8 @@ router.get('/:id', autoriser('clients', 'L'), async (req, res) => {
 // POST - Créer un client (super-admin, admin)
 router.post('/', autoriser('clients', 'C'), async (req, res) => {
   try {
+        const erreur = erreurTvaClient(req.body.type_client, req.body.numero_tva);
+    if (erreur) return res.status(422).json({ success: false, message: erreur });
     const client = await Client.create(req.body);
     res.status(201).json({ success: true, data: client });
   } catch (error) {
@@ -57,6 +70,8 @@ router.put('/:id', autoriser('clients', 'M'), async (req, res) => {
     const donnees = { ...req.body };
     delete donnees.id_client;
     delete donnees.id_utilisateur;
+        const erreur = erreurTvaClient(donnees.type_client ?? client.type_client, donnees.numero_tva ?? client.numero_tva);
+    if (erreur) return res.status(422).json({ success: false, message: erreur });
     await client.update(donnees);
     res.json({ success: true, data: client });
   } catch (error) {
