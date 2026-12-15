@@ -210,13 +210,13 @@ const Devis = () => {
       {/* Modal Remise */}
       {showRemiseModal && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ background: 'white', padding: '30px', borderRadius: '15px', width: '90%', maxWidth: '450px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)' }}>
+          <div style={{ background: 'var(--carte)', padding: '30px', borderRadius: '15px', width: '90%', maxWidth: '450px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)' }}>
             <h2 style={{ margin: '0 0 20px 0', color: 'var(--bleu)', display: 'flex', alignItems: 'center', gap: '10px' }}>
               🏷️ Appliquer une Remise
             </h2>
             
             <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold', color: '#333' }}>
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold', color: 'var(--marine)' }}>
                 Pourcentage de remise (%)
               </label>
               <input
@@ -225,26 +225,26 @@ const Devis = () => {
                 max="100"
                 value={remiseData.pourcentage}
                 onChange={(e) => setRemiseData({ ...remiseData, pourcentage: parseFloat(e.target.value) || 0 })}
-                style={{ width: '100%', padding: '12px', border: '2px solid #ddd', borderRadius: '8px', fontSize: '18px', textAlign: 'center' }}
+                style={{ width: '100%', padding: '12px', border: '2px solid var(--bord)', borderRadius: '8px', fontSize: '18px', textAlign: 'center' }}
                 placeholder="Ex: 10"
               />
             </div>
 
             <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold', color: '#333' }}>
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold', color: 'var(--marine)' }}>
                 Raison de la remise
               </label>
               <textarea
                 value={remiseData.raison}
                 onChange={(e) => setRemiseData({ ...remiseData, raison: e.target.value })}
-                style={{ width: '100%', padding: '12px', border: '2px solid #ddd', borderRadius: '8px', fontSize: '14px', minHeight: '80px', resize: 'vertical' }}
+                style={{ width: '100%', padding: '12px', border: '2px solid var(--bord)', borderRadius: '8px', fontSize: '14px', minHeight: '80px', resize: 'vertical' }}
                 placeholder="Ex: Fidélité client, Offre promotionnelle, Remise commerciale..."
               />
             </div>
 
             {remiseData.pourcentage > 0 && (
-              <div style={{ background: '#e8f5e9', padding: '15px', borderRadius: '8px', marginBottom: '20px' }}>
-                <div style={{ color: '#2e7d32', fontWeight: 'bold' }}>
+              <div style={{ background: 'var(--succes-pale)', padding: '15px', borderRadius: '8px', marginBottom: '20px' }}>
+                <div style={{ color: 'var(--succes)', fontWeight: 'bold' }}>
                   Aperçu: -{remiseData.pourcentage}% de remise
                 </div>
               </div>
@@ -284,31 +284,32 @@ const Devis = () => {
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px' }}>
         
         {showForm && (!isAdmin || peutCreer) && (
-          <div style={{ background: '#fff', padding: '25px', borderRadius: '12px', marginBottom: '20px', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
-            <h2 style={{ color: 'var(--bleu)', margin: '0 0 20px 0' }}>📝 {isAdmin ? 'Nouveau devis' : 'Nouvelle Demande de Devis'}</h2>
-            <div style={{ background: '#f0f7ff', padding: '15px', borderRadius: '8px', marginBottom: '20px' }}>
+          <section className="carte-section formulaire-devis">
+            <h2 className="titre-section">{isAdmin ? 'Nouveau devis' : 'Nouvelle demande de devis'}</h2>
+            <div className="formulaire-devis-client">
               {isAdmin ? (
-                <label><strong>Client : </strong>
-                  <select value={idClient} onChange={e => setIdClient(e.target.value)} style={{ padding: '8px', border: '1px solid #ddd', borderRadius: '6px', minWidth: '260px' }}>
-                    <option value="">-- Choisir un client --</option>
+                <label className="champ-ligne">Client
+                  <select value={idClient} onChange={e => setIdClient(e.target.value)}>
+                    <option value="">— Choisir un client —</option>
                     {clients.map(c => <option key={c.id_client} value={c.id_client}>{c.nom} {c.prenom || ''}{c.numero_tva ? ` (${c.numero_tva})` : ''}</option>)}
                   </select>
                 </label>
               ) : (
-                <><strong>Client:</strong> {user.prenom} {user.nom} - {user.email}</>
+                <span><span className="discret">Client</span> <strong>{user.prenom} {user.nom}</strong> <span className="discret">{user.email}</span></span>
               )}
             </div>
-            {isAdmin && <p style={{ margin: '0 0 15px 0', color: '#666' }}>Choisissez le taux de TVA de chaque ligne (21 %, 12 %, 6 % ou 0 %).</p>}
+            {isAdmin && <p className="discret" style={{ margin: '0 0 12px' }}>Choisissez le taux de TVA de chaque ligne (21 %, 12 %, 6 % ou 0 %).</p>}
             <form onSubmit={handleSubmit}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '20px' }}>
+              <div className="defilement-x">
+              <table className="tableau tableau-lignes tableau-saisie-devis">
                 <thead>
                   <tr>
-                    <th style={{ background: 'var(--bleu)', color: '#fff', padding: '12px', textAlign: 'left' }}>Produit</th>
-                    <th style={{ background: 'var(--bleu)', color: '#fff', padding: '12px', textAlign: 'right', width: '100px' }}>Prix unit.</th>
-                    <th style={{ background: 'var(--bleu)', color: '#fff', padding: '12px', textAlign: 'center', width: '80px' }}>Qté</th>
-                    {isAdmin && <th style={{ background: 'var(--bleu)', color: '#fff', padding: '12px', textAlign: 'center', width: '110px' }}>TVA</th>}
-                    <th style={{ background: 'var(--bleu)', color: '#fff', padding: '12px', textAlign: 'right', width: '100px' }}>Total HT</th>
-                    <th style={{ background: 'var(--bleu)', color: '#fff', padding: '12px', width: '50px' }}></th>
+                    <th>Produit</th>
+                    <th className="num">Prix unit. HT</th>
+                    <th className="num">Qté</th>
+                    {isAdmin && <th className="num">TVA</th>}
+                    <th className="num">Total HT</th>
+                    <th aria-label="Retirer"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -316,50 +317,49 @@ const Devis = () => {
                     const p = produits.find(x => x.id === parseInt(l.produit_id));
                     return (
                       <tr key={i}>
-                        <td style={{ padding: '12px', borderBottom: '1px solid #eee' }}>
-                          <select value={l.produit_id} onChange={e => updateLigne(i, 'produit_id', e.target.value)} style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '6px' }}>
-                            <option value="">-- Choisir un produit --</option>
+                        <td>
+                          <select className="champ-tableau" aria-label="Produit" value={l.produit_id} onChange={e => updateLigne(i, 'produit_id', e.target.value)}>
+                            <option value="">— Choisir un produit —</option>
                             {produits.map(pr => <option key={pr.id} value={pr.id}>{pr.nom}</option>)}
                           </select>
                         </td>
-                        <td style={{ padding: '12px', borderBottom: '1px solid #eee', textAlign: 'right' }}>{p ? `${p.prix.toFixed(2)} €` : '-'}</td>
-                        <td style={{ padding: '12px', borderBottom: '1px solid #eee', textAlign: 'center' }}>
-                          <input type="number" min="1" value={l.quantite} onChange={e => updateLigne(i, 'quantite', e.target.value)} style={{ width: '60px', padding: '10px', border: '1px solid #ddd', borderRadius: '6px', textAlign: 'center' }} />
+                        <td className="num">{p ? euro(p.prix) : '—'}</td>
+                        <td className="num">
+                          <input className="champ-tableau qte" aria-label="Quantité" type="number" min="1" value={l.quantite} onChange={e => updateLigne(i, 'quantite', e.target.value)} />
                         </td>
                         {isAdmin && (
-                          <td style={{ padding: '12px', borderBottom: '1px solid #eee', textAlign: 'center' }}>
-                            <select value={l.id_taux || taux21()} onChange={e => updateLigne(i, 'id_taux', e.target.value)} style={{ padding: '8px', border: '1px solid #ddd', borderRadius: '6px' }}>
+                          <td className="num">
+                            <select className="champ-tableau" aria-label="Taux de TVA" value={l.id_taux || taux21()} onChange={e => updateLigne(i, 'id_taux', e.target.value)}>
                               {tauxListe.map(t => <option key={t.id_taux} value={t.id_taux}>{pct(t.taux)}</option>)}
                             </select>
                           </td>
                         )}
-                        <td style={{ padding: '12px', borderBottom: '1px solid #eee', textAlign: 'right', fontWeight: 'bold' }}>{p ? `${(p.prix * l.quantite).toFixed(2)} €` : '-'}</td>
-                        <td style={{ padding: '12px', borderBottom: '1px solid #eee', textAlign: 'center' }}>
-                          {lignes.length > 1 && <button type="button" onClick={() => setLignes(lignes.filter((_, j) => j !== i))} style={{ padding: '8px 12px', background: '#f44336', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>×</button>}
+                        <td className="num fort">{p ? euro(p.prix * l.quantite) : '—'}</td>
+                        <td className="num">
+                          {lignes.length > 1 && <button type="button" className="bouton petit danger" aria-label="Retirer la ligne" onClick={() => setLignes(lignes.filter((_, j) => j !== i))}>✕</button>}
                         </td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
-              <button type="button" onClick={() => setLignes([...lignes, { produit_id: '', quantite: 1, id_taux: '' }])} style={{ padding: '10px 20px', background: 'var(--bleu)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', marginBottom: '20px' }}>+ Ajouter un produit</button>
-              
-              <div style={{ background: '#f8f9fa', padding: '20px', borderRadius: '8px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}><span>Total HTVA:</span><span>{totaux.htva} €</span></div>
-                {totaux.parTaux.map(x => (
-                  <div key={x.taux} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}>
-                    <span>TVA {pct(x.taux)} sur {x.base.toFixed(2)} €{!isAdmin && ' (taux confirmé par l\'entreprise)'}:</span><span>{x.tva.toFixed(2)} €</span>
-                  </div>
-                ))}
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', fontSize: '1.2rem', fontWeight: 'bold', borderTop: '2px solid var(--bleu)', marginTop: '10px' }}><span>Total TVAC:</span><span style={{ color: 'var(--bleu)' }}>{totaux.tvac} €</span></div>
               </div>
-              
-              <div style={{ display: 'flex', gap: '15px', marginTop: '20px' }}>
-                <button type="submit" style={{ flex: 1, padding: '15px', background: '#4caf50', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', fontSize: '16px' }}>✓ {isAdmin ? 'Créer le devis' : 'Envoyer la demande'}</button>
-                <button type="button" onClick={() => setShowForm(false)} style={{ flex: 1, padding: '15px', background: '#95a5a6', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '16px' }}>Annuler</button>
+              <button type="button" className="bouton petit secondaire" style={{ margin: '12px 0' }} onClick={() => setLignes([...lignes, { produit_id: '', quantite: 1, id_taux: '' }])}>+ Ajouter un produit</button>
+
+              <div className="resume-montants totaux-devis">
+                <div><span>Total HT</span><strong>{euro(parseFloat(totaux.htva) || 0)}</strong></div>
+                {totaux.parTaux.map(x => (
+                  <div key={x.taux}><span>TVA {pct(x.taux)} sur {euro(x.base)}{!isAdmin && ' (taux confirmé par l\'entreprise)'}</span><strong>{euro(x.tva)}</strong></div>
+                ))}
+                <div className="accent"><span>Total TVAC</span><strong>{euro(parseFloat(totaux.tvac) || 0)}</strong></div>
+              </div>
+
+              <div className="fenetre-actions">
+                <button type="button" className="bouton secondaire" onClick={() => setShowForm(false)}>Annuler</button>
+                <button type="submit" className="bouton">{isAdmin ? 'Créer le devis' : 'Envoyer la demande'}</button>
               </div>
             </form>
-          </div>
+          </section>
         )}
 
         {/* Liste des devis */}
@@ -480,10 +480,10 @@ const Devis = () => {
         ))}
 
         {devis.length === 0 && (
-          <div style={{ background: '#fff', padding: '50px', borderRadius: '12px', textAlign: 'center' }}>
+          <div style={{ background: 'var(--carte)', padding: '50px', borderRadius: '12px', textAlign: 'center' }}>
             <div style={{ fontSize: '48px', marginBottom: '15px' }}>📄</div>
-            <h3 style={{ color: '#666', margin: '0 0 10px 0' }}>Aucun devis</h3>
-            <p style={{ color: '#999' }}>{isAdmin ? 'Aucune demande de devis pour le moment' : 'Vous n\'avez pas encore fait de demande de devis'}</p>
+            <h3 style={{ color: 'var(--texte-2)', margin: '0 0 10px 0' }}>Aucun devis</h3>
+            <p style={{ color: 'var(--texte-2)' }}>{isAdmin ? 'Aucune demande de devis pour le moment' : 'Vous n\'avez pas encore fait de demande de devis'}</p>
           </div>
         )}
       </div>

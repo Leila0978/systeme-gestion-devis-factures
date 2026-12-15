@@ -190,9 +190,9 @@ const EtatTVA = () => {
               <thead><tr><th style={s.th}></th><th style={s.thD}>Selon les factures</th><th style={s.thD}>Selon les écritures</th><th style={s.thD}>Écart</th></tr></thead>
               <tbody>
                 <tr><td style={s.td}>TVA due (451)</td><td style={s.tdD}>{euro(c.totaux.tva_due_factures)}</td><td style={s.tdD}>{euro(c.totaux.tva_due_ecritures_451)}</td>
-                  <td style={{ ...s.tdD, color: c.totaux.ecart_ventes ? '#c62828' : '#2e7d32', fontWeight: 600 }}>{euro(c.totaux.ecart_ventes)}</td></tr>
+                  <td style={{ ...s.tdD, color: c.totaux.ecart_ventes ? 'var(--erreur)' : 'var(--succes)', fontWeight: 600 }}>{euro(c.totaux.ecart_ventes)}</td></tr>
                 <tr><td style={s.td}>TVA déductible (411)</td><td style={s.tdD}>{euro(c.totaux.tva_deductible_factures)}</td><td style={s.tdD}>{euro(c.totaux.tva_deductible_ecritures_411)}</td>
-                  <td style={{ ...s.tdD, color: c.totaux.ecart_achats ? '#c62828' : '#2e7d32', fontWeight: 600 }}>{euro(c.totaux.ecart_achats)}</td></tr>
+                  <td style={{ ...s.tdD, color: c.totaux.ecart_achats ? 'var(--erreur)' : 'var(--succes)', fontWeight: 600 }}>{euro(c.totaux.ecart_achats)}</td></tr>
               </tbody>
             </table>
             {c.anomalies.length > 0 && (
@@ -211,40 +211,40 @@ const EtatTVA = () => {
 };
 
 const s = {
-  page: { minHeight: '100vh', background: 'var(--fond)', padding: '30px', fontFamily: 'Segoe UI, Arial, sans-serif', color: '#333' },
+  page: { minHeight: '100vh', background: 'var(--fond)', padding: '30px', fontFamily: 'Segoe UI, Arial, sans-serif', color: 'var(--marine)' },
   entete: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '20px', gap: '20px', flexWrap: 'wrap' },
   retour: { color: 'var(--bleu)', textDecoration: 'none', fontSize: '14px' },
   titre: { margin: '6px 0 4px', fontSize: '28px' },
-  sousTitre: { margin: 0, color: '#666' },
-  parametre: { maxWidth: '460px', background: 'white', padding: '10px 16px', borderRadius: '10px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', display: 'flex', gap: '12px', alignItems: 'center', fontSize: '14px' },
+  sousTitre: { margin: 0, color: 'var(--texte-2)' },
+  parametre: { maxWidth: '460px', background: 'var(--carte)', padding: '10px 16px', borderRadius: '10px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', display: 'flex', gap: '12px', alignItems: 'center', fontSize: '14px' },
   lien: { width: 'auto', background: 'none', border: '1px solid var(--bleu)', color: 'var(--bleu)', borderRadius: '6px', padding: '6px 10px', cursor: 'pointer' },
-  carte: { background: 'white', borderRadius: '12px', padding: '20px', marginBottom: '20px', boxShadow: '0 2px 10px rgba(0,0,0,0.06)' },
+  carte: { background: 'var(--carte)', borderRadius: '12px', padding: '20px', marginBottom: '20px', boxShadow: '0 2px 10px rgba(0,0,0,0.06)' },
   filtres: { display: 'flex', gap: '16px', alignItems: 'flex-end', flexWrap: 'wrap' },
-  champ: { display: 'flex', flexDirection: 'column', fontSize: '13px', color: '#555', gap: '6px' },
-  input: { padding: '9px 12px', border: '1px solid #ddd', borderRadius: '8px', fontSize: '14px', minWidth: '140px' },
+  champ: { display: 'flex', flexDirection: 'column', fontSize: '13px', color: 'var(--texte-2)', gap: '6px' },
+  input: { padding: '9px 12px', border: '1px solid var(--bord)', borderRadius: '8px', fontSize: '14px', minWidth: '140px' },
   bouton: { width: 'auto', padding: '10px 20px', background: 'var(--bleu)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 },
-  boutonSecondaire: { width: 'auto', padding: '10px 18px', background: 'white', color: 'var(--bleu)', border: '1px solid var(--bleu)', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 },
-  erreur: { marginTop: '14px', background: '#ffebee', color: '#c62828', padding: '10px 14px', borderRadius: '8px' },
-  info: { marginBottom: '14px', background: '#e8f5e9', color: '#2e7d32', padding: '10px 14px', borderRadius: '8px' },
+  boutonSecondaire: { width: 'auto', padding: '10px 18px', background: 'var(--carte)', color: 'var(--bleu)', border: '1px solid var(--bleu)', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 },
+  erreur: { marginTop: '14px', background: 'var(--erreur-pale)', color: 'var(--erreur)', padding: '10px 14px', borderRadius: '8px' },
+  info: { marginBottom: '14px', background: 'var(--succes-pale)', color: 'var(--succes)', padding: '10px 14px', borderRadius: '8px' },
   bandeau: { padding: '14px 18px', borderRadius: '10px', marginBottom: '20px', fontSize: '15px' },
-  ok: { background: '#e8f5e9', color: '#1b5e20', border: '1px solid #a5d6a7' },
-  ko: { background: '#fff3e0', color: '#8a4b00', border: '1px solid #ffcc80' },
+  ok: { background: 'var(--succes-pale)', color: 'var(--succes)', border: '1px solid #a5d6a7' },
+  ko: { background: 'var(--attention-pale)', color: 'var(--attention)', border: '1px solid #ffcc80' },
   grille: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '20px' },
-  kpi: { background: 'white', borderRadius: '12px', padding: '18px', boxShadow: '0 2px 10px rgba(0,0,0,0.06)' },
+  kpi: { background: 'var(--carte)', borderRadius: '12px', padding: '18px', boxShadow: '0 2px 10px rgba(0,0,0,0.06)' },
   kpiPayer: { borderLeft: '5px solid #e53935' },
   kpiRecuperer: { borderLeft: '5px solid #43a047' },
-  kpiLabel: { fontSize: '13px', color: '#777', textTransform: 'uppercase', letterSpacing: '0.5px' },
+  kpiLabel: { fontSize: '13px', color: 'var(--texte-2)', textTransform: 'uppercase', letterSpacing: '0.5px' },
   kpiValeur: { fontSize: '26px', fontWeight: 700, marginTop: '6px' },
   h3: { margin: '0 0 14px', fontSize: '18px' },
-  h4: { margin: '10px 0 8px', fontSize: '15px', color: '#555' },
-  compte: { fontWeight: 400, fontSize: '14px', color: '#888' },
+  h4: { margin: '10px 0 8px', fontSize: '15px', color: 'var(--texte-2)' },
+  compte: { fontWeight: 400, fontSize: '14px', color: 'var(--texte-2)' },
   deuxColonnes: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' },
   table: { width: '100%', borderCollapse: 'collapse', fontSize: '14px' },
-  th: { textAlign: 'left', padding: '8px 10px', background: '#f0f2fa', borderBottom: '1px solid #e0e0e0' },
-  thD: { textAlign: 'right', padding: '8px 10px', background: '#f0f2fa', borderBottom: '1px solid #e0e0e0' },
-  td: { padding: '8px 10px', borderBottom: '1px solid #f0f0f0' },
-  tdD: { padding: '8px 10px', borderBottom: '1px solid #f0f0f0', textAlign: 'right', fontVariantNumeric: 'tabular-nums' },
-  total: { fontWeight: 700, background: '#fafafa' },
+  th: { textAlign: 'left', padding: '8px 10px', background: 'var(--bleu-pale)', borderBottom: '1px solid var(--bord)' },
+  thD: { textAlign: 'right', padding: '8px 10px', background: 'var(--bleu-pale)', borderBottom: '1px solid var(--bord)' },
+  td: { padding: '8px 10px', borderBottom: '1px solid var(--bord)' },
+  tdD: { padding: '8px 10px', borderBottom: '1px solid var(--bord)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' },
+  total: { fontWeight: 700, background: 'var(--fond)' },
   liste: { margin: '6px 0 0', paddingLeft: '20px', lineHeight: 1.7 },
 };
 

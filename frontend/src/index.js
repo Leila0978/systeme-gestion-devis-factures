@@ -8,6 +8,10 @@ import '@fontsource/barlow-condensed/700.css';
 import './styles/index.css';
 import './styles/theme.css';
 import App from './App';
+import { themeActuel, appliquerTheme } from './utils/theme';
+
+// Mode jour / nuit appliqué avant le premier affichage (pas de flash blanc)
+appliquerTheme(themeActuel());
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(

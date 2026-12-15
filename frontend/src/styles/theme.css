@@ -32,6 +32,12 @@
   --police: 'Noto Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --police-titre: 'Barlow Condensed', 'Noto Sans', system-ui, sans-serif;
   --largeur-menu: 248px;
+  --avatar: #0E2A4A;          /* pastille de l'initiale (fond) */
+  --survol: #FAFBFC;          /* ligne de tableau survolée */
+  --neutre: #EEF0F3;          /* badge neutre */
+  --creme-bord: #F3E3B8;
+  --champ: #FFFFFF;           /* fond des champs de saisie */
+  color-scheme: light;
 }
 
 html { -webkit-text-size-adjust: 100%; }
@@ -91,7 +97,7 @@ table { font-variant-numeric: tabular-nums; }
 .menu-utilisateur { border-top: 1px solid var(--bord); padding-top: 14px; margin-top: 10px; }
 .menu-profil { display: flex; align-items: center; gap: 10px; padding: 0 8px 10px; }
 .menu-avatar {
-  width: 36px; height: 36px; border-radius: 50%; background: var(--marine); color: #fff;
+  width: 36px; height: 36px; border-radius: 50%; background: var(--avatar); color: #fff;
   display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0;
 }
 .menu-nom { font-weight: 600; font-size: 14px; color: var(--marine); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -227,7 +233,7 @@ table { font-variant-numeric: tabular-nums; }
   color: var(--texte-2); padding: 10px 12px; border-bottom: 1px solid var(--bord); background: var(--fond);
 }
 .tableau td { padding: 10px 12px; border-bottom: 1px solid var(--bord); color: var(--marine); }
-.tableau tbody tr:hover td { background: #FAFBFC; }
+.tableau tbody tr:hover td { background: var(--survol); }
 .tableau tfoot td { font-weight: 700; border-top: 2px solid var(--marine); border-bottom: 0; background: var(--fond); }
 .tableau .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tableau .fort { font-weight: 700; }
@@ -284,7 +290,7 @@ table { font-variant-numeric: tabular-nums; }
 .badge.attention { background: var(--attention-pale); color: var(--attention); }
 .badge.erreur { background: var(--erreur-pale); color: var(--erreur); }
 .badge.info { background: var(--bleu-pale); color: var(--bleu); }
-.badge.neutre { background: #EEF0F3; color: var(--texte-2); }
+.badge.neutre { background: var(--neutre); color: var(--texte-2); }
 .bouton.petit { min-height: 36px; padding: 6px 12px; font-size: 13px; border-radius: 8px; }
 .bouton:disabled { opacity: 0.6; cursor: default; }
 .groupe-boutons { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -328,13 +334,13 @@ table { font-variant-numeric: tabular-nums; }
 /* ============================== Devis : cartes de la liste ============================== */
 .carte-devis { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); box-shadow: var(--ombre); margin-bottom: 12px; overflow: hidden; }
 .carte-devis-entete { padding: 16px 18px; cursor: pointer; }
-.carte-devis-entete:hover { background: #FBFCFD; }
+.carte-devis-entete:hover { background: var(--survol); }
 .carte-devis-numero { font-weight: 700; color: var(--marine); font-size: 17px; letter-spacing: 0.01em; }
 .carte-devis-client { margin: 2px 0 4px; color: var(--marine); overflow-wrap: anywhere; }
 .carte-devis-client .discret { margin-left: 6px; }
 .carte-devis-montant { font-size: 22px; font-weight: 700; color: var(--marine); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .carte-devis-lien { margin-top: 8px; color: var(--bleu); font-size: 14px; font-weight: 600; }
-.carte-devis-detail { border-top: 1px solid var(--bord); background: #FAFBFC; padding: 16px 18px 18px; }
+.carte-devis-detail { border-top: 1px solid var(--bord); background: var(--survol); padding: 16px 18px 18px; }
 .carte-devis-detail .tableau { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; overflow: hidden; table-layout: auto; }
 .carte-devis-detail .tableau th:first-child { width: auto; }
 .defilement-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -404,8 +410,96 @@ table { font-variant-numeric: tabular-nums; }
 .carte-produit p { margin: 0; flex: 1; }
 .carte-produit-prix { font-size: 22px; font-weight: 700; color: var(--marine); font-variant-numeric: tabular-nums; margin-top: 6px; }
 .appel-devis {
-  margin-top: 18px; padding: 20px 22px; border-radius: var(--rayon); background: var(--creme); border: 1px solid #F3E3B8;
+  margin-top: 18px; padding: 20px 22px; border-radius: var(--rayon); background: var(--creme); border: 1px solid var(--creme-bord);
   display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
 }
 .appel-devis h2 { color: var(--marine); font-size: 19px; margin: 0 0 4px; }
 .appel-devis p { color: var(--texte-2); margin: 0; max-width: 560px; }
+
+
+/* ============================== Mode jour / nuit ============================== */
+.bascule-theme {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100% !important;
+  min-height: 40px; padding: 8px 10px; margin-bottom: 8px; border-radius: 10px;
+  border: 1px solid var(--bord); background: var(--carte); color: var(--texte-2); font-weight: 600; font-size: 14px; cursor: pointer;
+}
+.bascule-theme:hover { color: var(--marine); border-color: var(--bleu); }
+.bascule-theme.compact, .bascule-theme.flottant { width: 44px !important; height: 44px; min-height: 44px; padding: 0 !important; margin: 0; border-radius: 12px; }
+.bascule-theme.flottant { position: fixed; top: 16px; right: 16px; z-index: 5; box-shadow: var(--ombre); }
+.espaceur-barre { flex: 1; }
+
+/* Inscription : même carte que la connexion, un peu plus large */
+.inscription-box { max-width: 560px !important; }
+.inscription-intro { text-align: center; color: var(--texte-2); margin: -14px 0 18px; font-size: 14px; }
+.segments { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--fond); border: 1px solid var(--bord); margin-bottom: 18px; }
+.segments button { width: 100% !important; min-height: 40px; padding: 8px !important; border: 0 !important; border-radius: 9px !important; background: transparent !important; color: var(--texte-2) !important; font-weight: 600; font-size: 15px !important; }
+.segments button.actif { background: var(--carte) !important; color: var(--marine) !important; box-shadow: 0 1px 3px rgba(14, 42, 74, 0.15); }
+.inscription-form .grille-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.inscription-form .grille-2.cp-ville { grid-template-columns: 1fr 2fr; }
+.inscription-form .form-group { margin-bottom: 14px; }
+.inscription-form .aide { display: block; margin-top: 4px; color: var(--texte-2); font-size: 12px; }
+@media (max-width: 480px) { .inscription-form .grille-2, .inscription-form .grille-2.cp-ville { grid-template-columns: 1fr; } }
+.error-message.info { background: var(--attention-pale) !important; color: var(--attention) !important; }
+
+/* Palette de nuit : mêmes noms de variables, valeurs sombres */
+[data-theme='sombre'] {
+  color-scheme: dark;
+  --marine: #E7EDF5;          /* texte principal */
+  --marine-2: #C9D6E6;
+  --texte: #E7EDF5;
+  --texte-2: #9AABC0;
+  --bleu: #4D94F0;
+  --bleu-hover: #6AA7F4;
+  --bleu-clair: #5FA9EA;
+  --bleu-pale: #1C2E48;
+  --ciel: #33506F;
+  --creme: #23200F;
+  --creme-bord: #4A4020;
+  --fond: #0F1724;
+  --carte: #172231;
+  --bord: #2A3A4F;
+  --succes: #4CC38A;
+  --succes-pale: #143326;
+  --attention: #F2B144;
+  --attention-pale: #33270F;
+  --erreur: #F07A72;
+  --erreur-pale: #3A1A1A;
+  --avatar: #2F5D93;
+  --survol: #1C2A3C;
+  --neutre: #24324A;
+  --champ: #0F1A28;
+  --grad-entete: linear-gradient(135deg, #172231 0%, #1C2E48 100%);
+  --ombre: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+[data-theme='sombre'] body { background-color: var(--fond) !important; color: var(--texte); }
+[data-theme='sombre'] input, [data-theme='sombre'] select, [data-theme='sombre'] textarea {
+  background-color: var(--champ); color: var(--texte); border-color: var(--bord);
+}
+[data-theme='sombre'] input::placeholder, [data-theme='sombre'] textarea::placeholder { color: #6E8097; }
+[data-theme='sombre'] .login-box, [data-theme='sombre'] .fenetre { background: var(--carte) !important; color: var(--texte); }
+[data-theme='sombre'] .login-container {
+  background:
+    radial-gradient(circle at 92% 6%, rgba(253, 194, 50, 0.22) 0 90px, rgba(253, 194, 50, 0.07) 90px 170px, transparent 171px),
+    var(--fond) !important;
+}
+[data-theme='sombre'] .login-box input { background: var(--champ) !important; color: var(--texte) !important; }
+[data-theme='sombre'] .error-message { background: var(--erreur-pale) !important; color: var(--erreur) !important; }
+[data-theme='sombre'] .bouton.secondaire, [data-theme='sombre'] .bouton.danger { background: var(--carte); }
+[data-theme='sombre'] .action-rapide.principale, [data-theme='sombre'] .bouton:not(.secondaire):not(.danger) { color: #0B1320; }
+[data-theme='sombre'] .tableau th { background: #142033; }
+[data-theme='sombre'] .login-box button[type="submit"], [data-theme='sombre'] .action-rapide.principale::after { color: #0B1320 !important; }
+[data-theme='sombre'] .segments button.actif { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+[data-theme='sombre'] .fenetre-voile, [data-theme='sombre'] .voile.ouvert { background: rgba(0, 0, 0, 0.6); }
+/* Logo : l'arche claire reste lisible sur fond sombre */
+[data-theme='sombre'] .menu-marque svg path:first-of-type, [data-theme='sombre'] .login-marque svg path:first-of-type { opacity: 0.92; }
+
+/* Formulaire de devis */
+.formulaire-devis { margin-bottom: 16px; }
+.formulaire-devis-client { background: var(--bleu-pale); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; color: var(--marine); }
+.champ-ligne { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 600; }
+.champ-ligne select, .champ-tableau { min-height: 40px; padding: 6px 8px; border: 1px solid var(--bord); border-radius: 8px; background: var(--champ); color: var(--texte); }
+.champ-ligne select { min-width: 260px; max-width: 100%; }
+.tableau-saisie-devis { table-layout: auto; }
+.tableau-saisie-devis th:first-child { width: auto; }
+.tableau-saisie-devis td:first-child .champ-tableau { width: 100%; min-width: 200px; }
+.champ-tableau.qte { width: 70px; text-align: right; }

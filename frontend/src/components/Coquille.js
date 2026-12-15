@@ -8,6 +8,7 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import { menuPour } from '../permissions/menu';
 import { LIBELLES_ROLES, deconnecter } from '../permissions/droits';
+import BasculeTheme from './BasculeTheme';
 import LogoIcone from './LogoIcone';
 
 // Icônes au trait (même épaisseur partout), à la place des emojis
@@ -51,6 +52,8 @@ export default function Coquille() {
     <div className="coquille">
       <header className="barre-mobile">
         <Marque />
+        <span className="espaceur-barre" />
+        <BasculeTheme compact />
         <button className="bouton-menu" onClick={() => setOuvert(true)} aria-label="Ouvrir le menu">
           <svg viewBox="0 0 24 24" width="22" height="22" {...trait}><path d="M4 7h16M4 12h16M4 17h16" /></svg>
         </button>
@@ -78,6 +81,7 @@ export default function Coquille() {
               <div className="menu-role">{LIBELLES_ROLES[user.role] || user.role}</div>
             </div>
           </div>
+          <BasculeTheme />
           <button className="bouton-sortie" onClick={deconnecter}>
             <svg viewBox="0 0 24 24" width="18" height="18" {...trait}><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4" /></svg>
             Déconnexion

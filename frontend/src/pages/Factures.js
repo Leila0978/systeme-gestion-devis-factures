@@ -312,7 +312,7 @@ const Factures = () => {
         const restant = parseFloat(nc.facture.montant_ttc) - nc.deja;
         return (
           <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-            <div style={{ background: 'white', borderRadius: '12px', padding: '28px', width: '760px', maxWidth: '95vw', maxHeight: '90vh', overflow: 'auto' }}>
+            <div style={{ background: 'var(--carte)', borderRadius: '12px', padding: '28px', width: '760px', maxWidth: '95vw', maxHeight: '90vh', overflow: 'auto' }}>
               <h2 style={{ margin: '0 0 6px 0', color: 'var(--bleu)' }}>Note de crédit sur {nc.facture.numero_facture}</h2>
               <p className="discret" style={{ margin: '0 0 18px 0' }}>
                 Facture de {euro(nc.facture.montant_ttc)} TVAC · déjà crédité {euro(nc.deja)} · reste {euro(restant)}.
@@ -332,7 +332,7 @@ const Factures = () => {
                         <input type="number" min="0" step="0.01" max={l.total_ligne}
                           value={nc.montants[l.id_ligne_facture] || ''}
                           onChange={e => setMontant(l.id_ligne_facture, e.target.value)}
-                          style={{ width: '110px', padding: '6px', border: '1px solid #ddd', borderRadius: '6px', textAlign: 'right' }} />
+                          style={{ width: '110px', padding: '6px', border: '1px solid var(--bord)', borderRadius: '6px', textAlign: 'right' }} />
                       </td>
                     </tr>
                   ))}
@@ -343,9 +343,9 @@ const Factures = () => {
                 <label><strong>Motif (obligatoire)</strong></label>
                 <input type="text" value={nc.motif} onChange={e => setNc(prev => ({ ...prev, motif: e.target.value }))}
                   placeholder="Ex. : geste commercial, erreur de quantité…"
-                  style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '6px', marginTop: '6px', boxSizing: 'border-box' }} />
+                  style={{ width: '100%', padding: '10px', border: '1px solid var(--bord)', borderRadius: '6px', marginTop: '6px', boxSizing: 'border-box' }} />
               </div>
-              <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '14px 18px', marginTop: '16px' }}>
+              <div style={{ background: 'var(--fond)', borderRadius: '8px', padding: '14px 18px', marginTop: '16px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Total HT crédité</span><span>{euro(tot.ht)}</span></div>
                 {tot.parTaux.map(p => (
                   <div key={p.taux} style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -355,7 +355,7 @@ const Factures = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', marginTop: '6px' }}>
                   <span>Note de crédit TVAC</span><span>−{euro(tot.ttc)}</span>
                 </div>
-                {tot.ttc > restant + 0.001 && <div style={{ color: '#c62828', marginTop: '6px' }}>Montant supérieur au reste de la facture : la note sera refusée.</div>}
+                {tot.ttc > restant + 0.001 && <div style={{ color: 'var(--erreur)', marginTop: '6px' }}>Montant supérieur au reste de la facture : la note sera refusée.</div>}
               </div>
               <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
                 <button className="bouton" onClick={emettreNoteCredit} disabled={nc.envoi}>{nc.envoi ? 'Émission…' : 'Émettre la note de crédit'}</button>

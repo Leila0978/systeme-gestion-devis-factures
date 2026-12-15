@@ -159,7 +159,7 @@ const Dashboard = () => {
       {/* Modal Modifier Profil */}
       {showEditProfile && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ background: 'white', padding: '30px', borderRadius: '16px', width: '90%', maxWidth: '500px', maxHeight: '80vh', overflowY: 'auto' }}>
+          <div style={{ background: 'var(--carte)', padding: '30px', borderRadius: '16px', width: '90%', maxWidth: '500px', maxHeight: '80vh', overflowY: 'auto' }}>
             <h2 style={{ margin: '0 0 20px 0', color: 'var(--bleu)' }}>✏️ Modifier mes informations</h2>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
@@ -169,7 +169,7 @@ const Dashboard = () => {
                   type="text"
                   value={profileData.nom}
                   onChange={(e) => setProfileData({...profileData, nom: e.target.value})}
-                  style={{ width: '100%', padding: '12px', border: '1px solid #ddd', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '12px', border: '1px solid var(--bord)', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' }}
                 />
               </div>
               
@@ -179,7 +179,7 @@ const Dashboard = () => {
                   type="text"
                   value={profileData.prenom}
                   onChange={(e) => setProfileData({...profileData, prenom: e.target.value})}
-                  style={{ width: '100%', padding: '12px', border: '1px solid #ddd', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '12px', border: '1px solid var(--bord)', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' }}
                 />
               </div>
               
@@ -189,7 +189,7 @@ const Dashboard = () => {
                   type="email"
                   value={profileData.email}
                   onChange={(e) => setProfileData({...profileData, email: e.target.value})}
-                  style={{ width: '100%', padding: '12px', border: '1px solid #ddd', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '12px', border: '1px solid var(--bord)', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' }}
                 />
               </div>
               
@@ -199,7 +199,7 @@ const Dashboard = () => {
                   type="text"
                   value={profileData.telephone}
                   onChange={(e) => setProfileData({...profileData, telephone: e.target.value})}
-                  style={{ width: '100%', padding: '12px', border: '1px solid #ddd', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '12px', border: '1px solid var(--bord)', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' }}
                 />
               </div>
               
@@ -209,7 +209,7 @@ const Dashboard = () => {
                   type="text"
                   value={profileData.adresse}
                   onChange={(e) => setProfileData({...profileData, adresse: e.target.value})}
-                  style={{ width: '100%', padding: '12px', border: '1px solid #ddd', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '12px', border: '1px solid var(--bord)', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' }}
                 />
               </div>
               
@@ -220,7 +220,7 @@ const Dashboard = () => {
                     type="text"
                     value={profileData.ville}
                     onChange={(e) => setProfileData({...profileData, ville: e.target.value})}
-                    style={{ width: '100%', padding: '12px', border: '1px solid #ddd', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '12px', border: '1px solid var(--bord)', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' }}
                   />
                 </div>
                 <div>
@@ -229,7 +229,7 @@ const Dashboard = () => {
                     type="text"
                     value={profileData.code_postal}
                     onChange={(e) => setProfileData({...profileData, code_postal: e.target.value})}
-                    style={{ width: '100%', padding: '12px', border: '1px solid #ddd', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '12px', border: '1px solid var(--bord)', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>

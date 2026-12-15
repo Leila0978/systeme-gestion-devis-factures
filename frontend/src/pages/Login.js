@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import '../styles/Login.css';
 import LogoIcone from '../components/LogoIcone';
+import BasculeTheme from '../components/BasculeTheme';
 
 const Login = () => {
   const [formData, setFormData] = useState({ email: '', mot_de_passe: '' });
@@ -37,6 +38,7 @@ const Login = () => {
 
   return (
     <div className="login-container">
+      <BasculeTheme flottant />
       <div className="login-box">
         <div className="login-marque">
           <LogoIcone taille={96} titre="Anneessens & Co" />
@@ -46,7 +48,7 @@ const Login = () => {
 
         <h2 className="login-titre">Connexion</h2>
         
-        {info && <div className="error-message" style={{ background: '#fff8e1', color: '#8d6e00' }}>{info}</div>}
+        {info && <div className="error-message info">{info}</div>}
         {error && <div className="error-message">{error}</div>}
         
         <form onSubmit={handleSubmit}>

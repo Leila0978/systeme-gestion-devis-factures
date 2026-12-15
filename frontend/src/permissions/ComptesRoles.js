@@ -71,13 +71,13 @@ const ComptesRoles = () => {
 
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px' }}>
         {message && (
-          <div style={{ ...S.message, background: message.type === 'ok' ? '#e8f5e9' : '#ffebee', color: message.type === 'ok' ? '#2e7d32' : '#c62828' }}>
+          <div style={{ ...S.message, background: message.type === 'ok' ? 'var(--succes-pale)' : 'var(--erreur-pale)', color: message.type === 'ok' ? 'var(--succes)' : 'var(--erreur)' }}>
             {message.texte}
           </div>
         )}
 
         {!peutCreer && (
-          <div style={{ ...S.message, background: '#fff8e1', color: '#8d6e00' }}>
+          <div style={{ ...S.message, background: 'var(--attention-pale)', color: 'var(--attention)' }}>
             Lecture seule : seul le super-admin crée des comptes et change les rôles.
           </div>
         )}
@@ -106,7 +106,7 @@ const ComptesRoles = () => {
             </thead>
             <tbody>
               {comptes.map((c) => (
-                <tr key={c.id_utilisateur} style={{ borderBottom: '1px solid #eee' }}>
+                <tr key={c.id_utilisateur} style={{ borderBottom: '1px solid var(--bord)' }}>
                   <td style={S.td} className="titre-carte">{c.prenom} {c.nom}</td>
                   <td style={S.td} data-label="E-mail">{c.email}</td>
                   <td style={S.td} data-label="Rôle">
@@ -129,14 +129,14 @@ const ComptesRoles = () => {
         {peutVoirAudit && (
           <div style={S.carte}>
             <h2 style={S.titre}>Journal d'audit</h2>
-            {audit.length === 0 ? <p style={{ color: '#888' }}>Aucune action enregistrée.</p> : (
+            {audit.length === 0 ? <p style={{ color: 'var(--texte-2)' }}>Aucune action enregistrée.</p> : (
               <table style={S.table}>
                 <thead>
                   <tr style={S.entete}><th style={S.th}>Date</th><th style={S.th}>Auteur</th><th style={S.th}>Action</th><th style={S.th}>Compte</th><th style={S.th}>Ancien rôle</th><th style={S.th}>Nouveau rôle</th></tr>
                 </thead>
                 <tbody>
                   {audit.map((a) => (
-                    <tr key={a.id_audit} style={{ borderBottom: '1px solid #eee' }}>
+                    <tr key={a.id_audit} style={{ borderBottom: '1px solid var(--bord)' }}>
                       <td style={S.td}>{date(a.date_action)}</td>
                       <td style={S.td}>{a.auteur}</td>
                       <td style={S.td}>{a.action === 'changement_role' ? 'Changement de rôle' : a.action === 'creation_compte' ? 'Création de compte' : a.action}</td>
@@ -157,17 +157,17 @@ const ComptesRoles = () => {
 
 const S = {
   retour: { padding: '10px 20px', background: 'rgba(255,255,255,0.2)', color: 'white', border: '1px solid rgba(255,255,255,0.3)', borderRadius: '8px', cursor: 'pointer' },
-  carte: { background: 'white', padding: '25px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', marginBottom: '20px', overflowX: 'auto' },
+  carte: { background: 'var(--carte)', padding: '25px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', marginBottom: '20px', overflowX: 'auto' },
   titre: { margin: '0 0 15px 0', fontSize: '20px' },
   grille: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' },
-  champ: { padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px' },
+  champ: { padding: '10px', border: '1px solid var(--bord)', borderRadius: '6px', fontSize: '14px' },
   bouton: { padding: '10px', background: 'var(--bleu)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' },
   message: { padding: '12px 16px', borderRadius: '8px', marginBottom: '15px', fontWeight: 500 },
   table: { width: '100%', borderCollapse: 'collapse' },
   entete: { background: 'var(--fond)' },
-  th: { padding: '10px', textAlign: 'left', fontSize: '13px', color: '#555' },
+  th: { padding: '10px', textAlign: 'left', fontSize: '13px', color: 'var(--texte-2)' },
   td: { padding: '10px', fontSize: '14px' },
-  badge: { padding: '3px 10px', background: '#ede7f6', borderRadius: '12px', fontSize: '13px' }
+  badge: { padding: '3px 10px', background: 'var(--bleu-pale)', borderRadius: '12px', fontSize: '13px' }
 };
 
 export default ComptesRoles;

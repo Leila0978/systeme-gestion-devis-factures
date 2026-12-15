@@ -142,7 +142,7 @@ button:hover {
     justify-content: space-between;
     align-items: center;
     padding: 8px 0 !important;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--bord);
   }
   
   table tbody td:last-child {
@@ -152,7 +152,7 @@ button:hover {
   table tbody td::before {
     content: attr(data-label);
     font-weight: bold;
-    color: #667eea;
+    color: var(--texte-2);
     margin-right: 10px;
   }
   
