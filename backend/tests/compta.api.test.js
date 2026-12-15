@@ -25,7 +25,8 @@ const nouvelleFacture = async (cl, adm, nom) => {
   const d = await request(app).post('/api/devis').set(bearer(cl))
     .send({ notes: nom, lignes: [{ description_personnalisee: 'Panneau', quantite: 1, prix_unitaire: 1000 }] });
   const idDevis = d.body.data.id_devis;
-  await request(app).patch(`/api/devis/${idDevis}/statut`).set(bearer(adm)).send({ statut: 'accepte' });
+  await request(app).patch(`/api/devis/${idDevis}/statut`).set(bearer(adm)).send({ statut: 'envoye' });   // l'admin envoie
+  await request(app).patch(`/api/devis/${idDevis}/reponse`).set(bearer(cl)).send({ decision: 'accepte' }); // le client accepte
   const f = await request(app).post(`/api/devis/${idDevis}/convertir-facture`).set(bearer(adm));
   return f.body.data.id_facture;
 };

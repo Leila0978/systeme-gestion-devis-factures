@@ -47,7 +47,9 @@ beforeAll(async () => {
   devisCL2 = (await request(app).post('/api/devis').set(bearer(CL2)).send({ notes: 'Demande Dylan', lignes: [{ description_personnalisee: 'Onduleur', quantite: 1, prix_unitaire: 500 }] })).body.data.id_devis;
   // une facture (conversion par l'admin) pour les tests PEPPOL
   // Depuis l'étape 4, seul un devis avec au moins une ligne et accepté devient une facture
-  await request(app).patch(`/api/devis/${devisCL1}/statut`).set(bearer(ADM)).send({ statut: 'accepte' });
+  // Demande du prof : l'admin envoie le devis, le client l'accepte
+  await request(app).patch(`/api/devis/${devisCL1}/statut`).set(bearer(ADM)).send({ statut: 'envoye' });
+  await request(app).patch(`/api/devis/${devisCL1}/reponse`).set(bearer(CL1)).send({ decision: 'accepte' });
   factureId = (await request(app).post(`/api/devis/${devisCL1}/convertir-facture`).set(bearer(ADM))).body.data.id_facture;
 });
 
@@ -130,6 +132,12 @@ describe('B.1.2 — Chaque rôle a les bons accès', () => {
 
 // ---------------------------------------------------------------- TC-07
 describe('TC-07 — Actions interdites : refus 403 avant toute action', () => {
+  cas('TC-07-devis-a', 'Admin accepte un devis à la place du client', 403, async () =>
+    (await request(app).patch(`/api/devis/${devisCL2}/statut`).set(bearer(ADM)).send({ statut: 'accepte' })).status);
+  cas('TC-07-devis-b', 'Client accepte le devis d\'un autre client', 403, async () => {
+    await request(app).patch(`/api/devis/${devisCL2}/statut`).set(bearer(ADM)).send({ statut: 'envoye' });
+    return (await request(app).patch(`/api/devis/${devisCL2}/reponse`).set(bearer(CL1)).send({ decision: 'accepte' })).status;
+  });
   cas('TC-07a', 'Comptable crée un devis', 403, async () =>
     (await request(app).post('/api/devis').set(bearer(CPT)).send({ montant_ht: 1 })).status);
   cas('TC-07b', 'Comptable modifie un devis', 403, async () =>

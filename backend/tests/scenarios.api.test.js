@@ -90,8 +90,20 @@ describe('Scénario 2 — Client particulier : devis → facture → écriture �
     expect(r.status).toBe(422);
   });
 
-  test('S08 l\'admin accepte le devis puis le facture : facture émise, numéro F-AAAA-NNN, écriture créée', async () => {
-    const a = await request(app).patch(`/api/devis/${idDevis}/statut`).set(bearer(ADM)).send({ statut: 'accepte' });
+  test('S07b l\'admin ne peut pas accepter le devis à la place du client : 403', async () => {
+    const r = await request(app).patch(`/api/devis/${idDevis}/statut`).set(bearer(ADM)).send({ statut: 'accepte' });
+    expect(r.status).toBe(403);
+  });
+
+  test('S07c le client ne peut pas accepter un devis pas encore envoyé : 422', async () => {
+    const r = await request(app).patch(`/api/devis/${idDevis}/reponse`).set(bearer(CL)).send({ decision: 'accepte' });
+    expect(r.status).toBe(422);
+  });
+
+  test('S08 l\'admin envoie le devis, le client l\'accepte, l\'admin le facture : facture émise, numéro F-AAAA-NNN, écriture créée', async () => {
+    const e = await request(app).patch(`/api/devis/${idDevis}/statut`).set(bearer(ADM)).send({ statut: 'envoye' });
+    expect(e.status).toBe(200);
+    const a = await request(app).patch(`/api/devis/${idDevis}/reponse`).set(bearer(CL)).send({ decision: 'accepte' });
     expect(a.status).toBe(200);
     const r = await request(app).post(`/api/devis/${idDevis}/convertir-facture`).set(bearer(ADM));
     expect(r.status).toBe(201);
@@ -113,7 +125,7 @@ describe('Scénario 2 — Client particulier : devis → facture → écriture �
     expect(r.body.code).toBe('C1');
   });
 
-  test('S11 l'admin enregistre le paiement complet : facture payée, reste à 0', async () => {
+  test('S11 l\'admin enregistre le paiement complet : facture payée, reste à 0', async () => {
     const r = await request(app).post(`/api/factures/${idFacture}/paiement`).set(bearer(ADM))
       .send({ date: '2027-01-15', montant: 1210, mode: 'virement', reference: `SC-${S}-P` });
     expect(r.status).toBe(201);
@@ -129,11 +141,13 @@ describe('Scénario 3 — Client professionnel : acompte, solde, PEPPOL, note de
   let CL, idDevis, idAcompte, idSolde;
   beforeAll(async () => { CL = await connexion(`pro.${S}@test.be`, 'Client1234!'); });
 
-  test('S12 le client professionnel demande un devis puis l\'admin l\'accepte', async () => {
+  test('S12 le client professionnel demande un devis, l\'admin l\'envoie, le client l\'accepte', async () => {
     const d = await demandeDevis(CL, 'Scénario professionnel');
     expect(d.status).toBe(201);
     idDevis = d.body.data.id_devis;
-    const a = await request(app).patch(`/api/devis/${idDevis}/statut`).set(bearer(ADM)).send({ statut: 'accepte' });
+    const e = await request(app).patch(`/api/devis/${idDevis}/statut`).set(bearer(ADM)).send({ statut: 'envoye' });
+    expect(e.status).toBe(200);
+    const a = await request(app).patch(`/api/devis/${idDevis}/reponse`).set(bearer(CL)).send({ decision: 'accepte' });
     expect(a.status).toBe(200);
   });
 
@@ -211,7 +225,8 @@ describe('Scénario 4 — Solde après acompte de 30 % : arrondis de TVA', () =>
       expect(d.status).toBe(201);
       const id = d.body.data.id_devis;
       const ttcDevis = parseFloat(d.body.data.montant_ttc);
-      await request(app).patch(`/api/devis/${id}/statut`).set(bearer(ADM)).send({ statut: 'accepte' });
+      await request(app).patch(`/api/devis/${id}/statut`).set(bearer(ADM)).send({ statut: 'envoye' });
+      await request(app).patch(`/api/devis/${id}/reponse`).set(bearer(CL)).send({ decision: 'accepte' });
       const a = await request(app).post(`/api/devis/${id}/convertir-facture`).set(bearer(ADM)).send({ type: 'acompte', pourcentage: 30 });
       expect(a.status).toBe(201);
       const s = await request(app).post(`/api/devis/${id}/convertir-facture`).set(bearer(ADM)).send({ type: 'solde' });

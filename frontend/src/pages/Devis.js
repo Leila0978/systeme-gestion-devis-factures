@@ -26,6 +26,8 @@ const Devis = () => {
   const isAdmin = user.role !== 'client';
   const peutModifier = peut('devis', 'M');
   const peutCreer = peut('devis', 'C');
+  // Demande du prof : c'est le client qui accepte ou refuse son devis
+  const peutRepondre = peut('reponse_devis', 'V');
 
   const produits = PRODUITS;   // catalogue partagé avec la page Produits (utils/catalogue.js)
 
@@ -143,6 +145,21 @@ const Devis = () => {
   const updateStatut = async (id, statut) => {
     try {
       await axios.patch(`${API_URL}/devis/${id}/statut`, { statut }, config);
+    } catch (err) {
+      alert(messageErreur(err));
+    }
+    fetchDevis();
+  };
+
+  // Réponse du client à un devis envoyé par l'entreprise
+  const repondre = async (id, decision) => {
+    const question = decision === 'accepte'
+      ? 'Accepter ce devis ? Il ne pourra plus être modifié.'
+      : 'Refuser ce devis ?';
+    if (!window.confirm(question)) return;
+    try {
+      const r = await axios.patch(`${API_URL}/devis/${id}/reponse`, { decision }, config);
+      alert(r.data.message);
     } catch (err) {
       alert(messageErreur(err));
     }
@@ -381,18 +398,31 @@ const Devis = () => {
                 {/* Actions admin (droit « modifier » sur les devis) */}
                 {peutModifier && (
                   <div className="actions-devis" onClick={e => e.stopPropagation()}>
-                    <label className="statut-devis">Statut
-                      <select value={d.statut} onChange={e => updateStatut(d.id_devis, e.target.value)}>
-                        <option value="brouillon">En attente</option>
-                        <option value="accepte">Accepté</option>
-                        <option value="refuse">Refusé</option>
-                      </select>
-                    </label>
+                    {/* L'admin envoie le devis ; c'est le client qui l'accepte ou le refuse */}
+                    {d.statut === 'brouillon' && (
+                      <button className="bouton" onClick={() => updateStatut(d.id_devis, 'envoye')}>Envoyer au client</button>
+                    )}
+                    {d.statut === 'envoye' && (
+                      <span className="discret">En attente de la réponse du client</span>
+                    )}
+                    {(d.statut === 'accepte' || d.statut === 'refuse') && (
+                      <span className="discret">Réponse du client : {getStatut(d.statut)}</span>
+                    )}
                     <span className="espaceur" />
                     <button className="bouton danger" onClick={() => handleDelete(d.id_devis)}>Supprimer</button>
                     {d.statut === 'accepte' && (
                       <button className="bouton" onClick={() => convertir(d.id_devis)}>Facturer</button>
                     )}
+                  </div>
+                )}
+
+                {/* Actions du client : accepter ou refuser un devis envoyé par l'entreprise */}
+                {peutRepondre && d.statut === 'envoye' && (
+                  <div className="actions-devis" onClick={e => e.stopPropagation()}>
+                    <span className="discret">L'entreprise vous a envoyé ce devis.</span>
+                    <span className="espaceur" />
+                    <button className="bouton secondaire" onClick={() => repondre(d.id_devis, 'refuse')}>Refuser</button>
+                    <button className="bouton" onClick={() => repondre(d.id_devis, 'accepte')}>Accepter le devis</button>
                   </div>
                 )}
               </div>

@@ -58,7 +58,8 @@ describe('Ventes : acompte, solde, note de crédit sur acompte', () => {
     const d = await request(app).post('/api/devis').set(bearer(CL))
       .send({ notes: 'Écritures acompte', lignes: [{ description_personnalisee: 'Installation', quantite: 1, prix_unitaire: 1000 }] });
     idDevis = d.body.data.id_devis;
-    await request(app).patch(`/api/devis/${idDevis}/statut`).set(bearer(ADM)).send({ statut: 'accepte' });
+    await request(app).patch(`/api/devis/${idDevis}/statut`).set(bearer(ADM)).send({ statut: 'envoye' });
+    await request(app).patch(`/api/devis/${idDevis}/reponse`).set(bearer(CL)).send({ decision: 'accepte' });
     const a = await request(app).post(`/api/devis/${idDevis}/convertir-facture`).set(bearer(ADM)).send({ type: 'acompte', pourcentage: 30 });
     expect(a.status).toBe(201);
     idAcompte = a.body.data.id_facture;

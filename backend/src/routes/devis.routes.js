@@ -11,7 +11,8 @@ router.get('/:id/reste', autoriser('devis', 'L'), devisController.resteAFacturer
 router.post('/', autoriser('devis', 'C'), devisController.createDevis);          // créer (client : sa demande)
 router.put('/:id', autoriser('devis', 'M'), devisController.updateDevis);        // modifier
 router.delete('/:id', autoriser('devis', 'M'), devisController.deleteDevis);
-router.patch('/:id/statut', autoriser('devis', 'M'), devisController.updateStatut);
+router.patch('/:id/statut', autoriser('devis', 'M'), devisController.updateStatut);   // admin : brouillon / envoyé
+router.patch('/:id/reponse', autoriser('reponse_devis', 'V'), devisController.repondreDevis); // client : accepte / refuse
 router.patch('/:id/lignes/:idLigne/taux', autoriser('devis', 'M'), devisController.changerTauxLigne); // l'admin choisit le taux
 router.post('/:id/convertir-facture', autoriser('factures', 'C'), devisController.convertirEnFacture);
 

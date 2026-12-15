@@ -1,6 +1,7 @@
 const { Devis, Client, LigneDevis, Facture } = require('../models');
 const transporter = require('../config/email');
 const { pdfFacture } = require('../utils/pdfFacture');
+const { archiverFacture } = require('../utils/archivage');
 const { QueryTypes } = require('sequelize');
 const { sequelize } = require('../config/database');
 const { ErreurMetier, repondreErreur } = require('../utils/erreursMetier');
@@ -174,6 +175,11 @@ exports.updateStatut = async (req, res) => {
     if (!STATUTS.includes(req.body.statut)) {
       return res.status(400).json({ success: false, message: 'Statut inconnu : ' + req.body.statut });
     }
+    // Demande du prof : l'admin envoie le devis, c'est le client qui l'accepte ou le refuse
+    if (['accepte', 'refuse'].includes(req.body.statut)) {
+      return res.status(403).json({ success: false, code: 'ACCES_REFUSE',
+        message: "C'est le client qui accepte ou refuse le devis. Envoyez-lui le devis." });
+    }
     const devis = await Devis.findByPk(req.params.id);
     if (!devis) return res.status(404).json({ success: false, message: 'Devis non trouve' });
     // Le trigger de la base enregistre date_acceptation et fige le devis accepté (A.2.2)
@@ -182,6 +188,40 @@ exports.updateStatut = async (req, res) => {
     res.json({ success: true, message: 'Statut mis a jour', data: devis });
   } catch (error) {
     repondreErreur(res, error, 'statut devis');
+  }
+};
+
+/**
+ * Réponse du client à un devis (demande du prof) : PATCH /api/devis/:id/reponse { decision }
+ *   1. décision « accepte » ou « refuse », sinon 422 ;
+ *   2. le devis doit appartenir au client connecté, sinon 403 ;
+ *   3. le devis doit avoir été envoyé par l'entreprise (statut « envoye »), sinon 422 ;
+ *   4. le devis ne doit pas être expiré (date de validité dépassée), sinon 422.
+ * Le trigger de la base enregistre date_acceptation et fige le devis accepté.
+ */
+exports.repondreDevis = async (req, res) => {
+  try {
+    const decision = req.body.decision;
+    if (!['accepte', 'refuse'].includes(decision)) {
+      throw new ErreurMetier(422, "Réponse attendue : « accepte » ou « refuse »");
+    }
+    const devis = await Devis.findByPk(req.params.id);
+    if (!devis) return res.status(404).json({ success: false, message: 'Devis non trouve' });
+    const fiche = await ficheClientDe(req.user);
+    if (!fiche || fiche.id_client !== devis.id_client) return refusAutreClient(res);
+    if (devis.statut !== 'envoye') {
+      throw new ErreurMetier(422, "Seul un devis envoyé par l'entreprise peut être accepté ou refusé");
+    }
+    const finValidite = new Date(devis.date_validite);
+    finValidite.setHours(23, 59, 59, 999);
+    if (finValidite < new Date()) throw new ErreurMetier(422, 'Ce devis a expiré : demandez un nouveau devis');
+    await devis.update({ statut: decision });
+    await devis.reload();
+    res.json({ success: true,
+      message: decision === 'accepte' ? 'Devis accepté : merci !' : 'Devis refusé',
+      data: devis });
+  } catch (error) {
+    repondreErreur(res, error, 'réponse au devis');
   }
 };
 
@@ -395,12 +435,21 @@ exports.convertirEnFacture = async (req, res) => {
     return repondreErreur(res, error, 'conversion facture');
   }
 
+  // Point 2 : la facture émise est archivée (PDF + XML + empreinte SHA-256).
+  // Un échec n'annule pas la facture : elle sera archivée à son premier téléchargement.
+  let archive = null;
+  try {
+    archive = await archiverFacture(resultat.facture.id_facture, req.user.id_utilisateur);
+  } catch (e) {
+    console.error('Archivage de la facture :', e.message);
+  }
   // E-mail au client, après la transaction (TC-11 : un échec n'annule pas la facture)
   let emailEnvoye = false;
   try {
     const factureComplete = await Facture.findByPk(resultat.facture.id_facture, { include: [{ model: Client }] });
     if (factureComplete && factureComplete.Client && factureComplete.Client.email) {
-      const pdfBuffer = await pdfFacture(factureComplete.id_facture);   // même PDF que le téléchargement
+      // Le PDF archivé : exactement le même que le téléchargement
+      const pdfBuffer = archive ? archive.pdf : await pdfFacture(factureComplete.id_facture);
       await transporter.sendMail({
         from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
         to: factureComplete.Client.email,
