@@ -62,10 +62,14 @@ const Devis = () => {
     });
   };
 
+  // Ligne libre : description et prix saisis à la main (admin) au lieu d'un produit du catalogue
+  const estLibre = (l) => l.produit_id === 'libre';
+  const prixDe = (l, p) => (estLibre(l) ? (parseFloat(l.prix) || 0) : (p?.prix || 0));
+
   const calculerTotaux = () => {
     const lignesHT = lignes.filter(l => l.produit_id).map(l => {
       const p = produits.find(x => x.id === parseInt(l.produit_id));
-      return { taux: isAdmin ? tauxDe(l.id_taux || taux21()) : 21, base: parseFloat(l.quantite || 0) * (p?.prix || 0) };
+      return { taux: isAdmin ? tauxDe(l.id_taux || taux21()) : 21, base: parseFloat(l.quantite || 0) * prixDe(l, p) };
     });
     const parTaux = tvaParTaux(lignesHT);
     const htva = parTaux.reduce((s2, x) => s2 + x.base, 0);
@@ -101,6 +105,7 @@ const Devis = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (lignes.every(l => !l.produit_id)) return alert('Ajoutez au moins un produit');
+    if (lignes.some(l => estLibre(l) && !(l.description || '').trim())) return alert('Donnez une description à chaque ligne libre');
     if (isAdmin && !idClient) return alert('Choisissez le client du devis');
     try {
       const response = await axios.post(`${API_URL}/devis`, {
@@ -108,7 +113,7 @@ const Devis = () => {
         id_client: isAdmin ? idClient : undefined,
         lignes: lignes.filter(l => l.produit_id).map(l => {
           const p = produits.find(x => x.id === parseInt(l.produit_id));
-          return { description_personnalisee: p?.nom, prix_unitaire: p?.prix, quantite: l.quantite,
+          return { description_personnalisee: estLibre(l) ? l.description.trim() : p?.nom, prix_unitaire: prixDe(l, p), quantite: l.quantite,
                    id_taux: isAdmin ? (l.id_taux || taux21()) : undefined };
         })
       }, config);
@@ -249,10 +254,18 @@ const Devis = () => {
                         <td>
                           <select className="champ-tableau" aria-label="Produit" value={l.produit_id} onChange={e => updateLigne(i, 'produit_id', e.target.value)}>
                             <option value="">— Choisir un produit —</option>
+                            {isAdmin && <option value="libre">✏️ Ligne libre (description et prix à saisir)</option>}
                             {produits.map(pr => <option key={pr.id} value={pr.id}>{pr.nom}</option>)}
                           </select>
+                          {estLibre(l) && (
+                            <input className="champ-tableau" style={{ marginTop: 6 }} aria-label="Description de la ligne libre" placeholder="Description (ex : Main-d'œuvre supplémentaire)" value={l.description || ''} onChange={e => updateLigne(i, 'description', e.target.value)} />
+                          )}
                         </td>
-                        <td className="num">{p ? euro(p.prix) : '—'}</td>
+                        <td className="num">
+                          {estLibre(l)
+                            ? <input className="champ-tableau qte" aria-label="Prix unitaire HT" type="number" min="0" step="0.01" placeholder="0,00" value={l.prix || ''} onChange={e => updateLigne(i, 'prix', e.target.value)} />
+                            : (p ? euro(p.prix) : '—')}
+                        </td>
                         <td className="num">
                           <input className="champ-tableau qte" aria-label="Quantité" type="number" min="1" value={l.quantite} onChange={e => updateLigne(i, 'quantite', e.target.value)} />
                         </td>
@@ -263,7 +276,7 @@ const Devis = () => {
                             </select>
                           </td>
                         )}
-                        <td className="num fort">{p ? euro(p.prix * l.quantite) : '—'}</td>
+                        <td className="num fort">{(p || estLibre(l)) ? euro(prixDe(l, p) * l.quantite) : '—'}</td>
                         <td className="num">
                           {lignes.length > 1 && <button type="button" className="bouton petit danger" aria-label="Retirer la ligne" onClick={() => setLignes(lignes.filter((_, j) => j !== i))}>✕</button>}
                         </td>
@@ -273,7 +286,7 @@ const Devis = () => {
                 </tbody>
               </table>
               </div>
-              <button type="button" className="bouton petit secondaire" style={{ margin: '12px 0' }} onClick={() => setLignes([...lignes, { produit_id: '', quantite: 1, id_taux: '' }])}>+ Ajouter un produit</button>
+              <button type="button" className="bouton petit secondaire" style={{ margin: '12px 0' }} onClick={() => setLignes([...lignes, { produit_id: '', quantite: 1, id_taux: '' }])}>+ Ajouter une ligne</button>
 
               <div className="resume-montants totaux-devis">
                 <div><span>Total HT</span><strong>{euro(parseFloat(totaux.htva) || 0)}</strong></div>
