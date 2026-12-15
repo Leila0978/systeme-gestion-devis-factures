@@ -320,9 +320,6 @@ const Devis = () => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px', flexWrap: 'wrap' }}>
                     <span className="carte-devis-numero">{d.numero_devis}</span>
                     {getStatut(d.statut)}
-                    {parseFloat(d.remise || 0) > 0 && (
-                      <span className="badge attention">Remise −{d.remise} %</span>
-                    )}
                   </div>
                   <div className="carte-devis-client">
                     <strong>{d.Client?.nom} {d.Client?.prenom}</strong> <span className="discret">{d.Client?.email}</span>
@@ -382,14 +379,10 @@ const Devis = () => {
                 {(() => {
                   const lignesD = d.LigneDevis || [];
                   const sousTotal = lignesD.reduce((s2, l) => s2 + parseFloat(l.prix_unitaire || 0) * parseFloat(l.quantite || 1), 0);
-                  const remise = parseFloat(d.remise || 0);
-                  const parTaux = tvaParTaux(lignesD.map(l => ({ taux: parseFloat(l.tva || 21), base: parseFloat(l.prix_unitaire || 0) * parseFloat(l.quantite || 1) })), remise);
+                  const parTaux = tvaParTaux(lignesD.map(l => ({ taux: parseFloat(l.tva || 21), base: parseFloat(l.prix_unitaire || 0) * parseFloat(l.quantite || 1) })));
                   return (
                     <div className="resume-montants totaux-devis">
                       <div><span>Sous-total HT</span><strong>{euro(sousTotal)}</strong></div>
-                      {remise > 0 && (
-                        <div className="remise"><span>Remise {d.remise} %{d.raison_remise ? ` · ${d.raison_remise}` : ''}</span><strong>−{euro(sousTotal - parseFloat(d.montant_ht || 0))}</strong></div>
-                      )}
                       {parTaux.map(x => (
                         <div key={x.taux}><span>TVA {pct(x.taux)} sur {euro(x.base)}</span><strong>{euro(x.tva)}</strong></div>
                       ))}
