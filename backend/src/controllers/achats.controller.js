@@ -39,7 +39,8 @@ exports.listerAchats = async (req, res) => {
   try {
     const data = await sel(
       `SELECT a.id_facture_achat, a.numero_fournisseur, a.date_facture, a.date_echeance, a.format_recu,
-              a.montant_ht, a.tva_deductible, a.montant_ttc, f.nom AS fournisseur, e.numero AS numero_ecriture
+              a.montant_ht, a.tva_deductible, a.montant_ttc, a.type_document, a.id_achat_corrige, a.motif,
+              f.nom AS fournisseur, e.numero AS numero_ecriture
        FROM facture_achat a JOIN fournisseur f ON f.id_fournisseur = a.id_fournisseur
        LEFT JOIN ecriture e ON e.id_facture_achat = a.id_facture_achat
        ORDER BY a.date_facture DESC, a.id_facture_achat DESC`, {});
@@ -49,9 +50,25 @@ exports.listerAchats = async (req, res) => {
 
 // POST /api/achats { id_fournisseur, numero_fournisseur, date_facture, date_echeance, format_recu,
 //                    lignes: [{ libelle, base_ht, id_taux, pourcentage_deductible }] }
+// POST /api/achats/:id/note-credit { numero_fournisseur, date_facture, motif, lignes } : note de crédit
+// reçue du fournisseur sur la facture d'achat :id → écriture NCA (440 D / 601 C / 411 C)
+exports.creerNoteCreditAchat = async (req, res) => {
+  try {
+    const [orig] = await sel(
+      "SELECT id_facture_achat, id_fournisseur, type_document FROM facture_achat WHERE id_facture_achat = :id",
+      { id: req.params.id });
+    if (!orig || orig.type_document !== 'facture') throw new ErreurMetier(404, "Facture d'achat introuvable");
+    if (!req.body.motif || !String(req.body.motif).trim()) throw new ErreurMetier(422, 'Indiquez le motif de la note de crédit');
+    req.noteCredit = { id_achat_corrige: orig.id_facture_achat, motif: String(req.body.motif).trim() };
+    req.body.id_fournisseur = orig.id_fournisseur;
+    return exports.creerAchat(req, res);
+  } catch (error) { return repondreErreur(res, error, "note de crédit d'achat"); }
+};
+
 exports.creerAchat = async (req, res) => {
   try {
     const b = req.body;
+    const nc = req.noteCredit || null;
     if (!b.id_fournisseur) throw new ErreurMetier(422, 'Choisissez le fournisseur');
     if (!b.numero_fournisseur || !b.numero_fournisseur.trim()) throw new ErreurMetier(422, 'Indiquez le numéro de la facture du fournisseur');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date_facture || '')) throw new ErreurMetier(422, 'Indiquez la date de la facture');
@@ -75,11 +92,12 @@ exports.creerAchat = async (req, res) => {
       }
       const [achat] = await sel(
         `INSERT INTO facture_achat (numero_fournisseur, date_facture, date_echeance, format_recu,
-            montant_ht, tva_deductible, montant_ttc, id_fournisseur)
-         VALUES (:numero, :date, :echeance, :format, :ht, :ded, :ttc, :fournisseur) RETURNING *`,
+            montant_ht, tva_deductible, montant_ttc, id_fournisseur${nc ? ', type_document, id_achat_corrige, motif' : ''})
+         VALUES (:numero, :date, :echeance, :format, :ht, :ded, :ttc, :fournisseur${nc ? ", 'note_credit', :corrige, :motif" : ''}) RETURNING *`,
         { numero: b.numero_fournisseur.trim(), date: b.date_facture, echeance: b.date_echeance || null,
           format: ['papier', 'pdf', 'peppol'].includes(b.format_recu) ? b.format_recu : 'papier',
-          ht: ht / 100, ded: deductible / 100, ttc: ttc / 100, fournisseur: b.id_fournisseur }, t);
+          ht: ht / 100, ded: deductible / 100, ttc: ttc / 100, fournisseur: b.id_fournisseur,
+          corrige: nc ? nc.id_achat_corrige : null, motif: nc ? nc.motif : null }, t);
       for (const l of prepare) {
         await sel(
           `INSERT INTO ligne_facture_achat (libelle, base_ht, pourcentage_deductible, id_taux, id_facture_achat)
@@ -91,7 +109,7 @@ exports.creerAchat = async (req, res) => {
       return { ...achat, numero_ecriture: ecr.numero };
     });
     res.status(201).json({ success: true,
-      message: `Facture d'achat ${resultat.numero_fournisseur} enregistrée et comptabilisée (écriture ${resultat.numero_ecriture})`,
+      message: `${nc ? "Note de crédit d'achat" : "Facture d'achat"} ${resultat.numero_fournisseur} enregistrée et comptabilisée (écriture ${resultat.numero_ecriture})`,
       data: resultat });
   } catch (error) { repondreErreur(res, error, 'facture d\'achat'); }
 };
