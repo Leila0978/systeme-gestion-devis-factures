@@ -36,6 +36,7 @@ $psql = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
 & $psql -U postgres -d omc_integ -f b2_11_paiement.sql
 & $psql -U postgres -d omc_integ -f 10_tva_etat.sql
 & $psql -U postgres -d omc_integ -f consultations_comptables.sql
+& $psql -U postgres -d omc_integ -f migrations/journaux_notes_credit.sql
 & $psql -U postgres -d omc_integ -f migrations/etape5_peppol.sql
 & $psql -U postgres -d omc_integ -f test/etape5_donnees_demo.sql
 & $psql -U postgres -d omc_integ -f test/scenario_prof.sql
