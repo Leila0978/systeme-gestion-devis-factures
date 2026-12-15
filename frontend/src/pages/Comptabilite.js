@@ -60,15 +60,17 @@ export default function Comptabilite() {
 
   useEffect(() => {
     if (!ex || !date) return;
+    // Début de période choisi (par défaut : début de l'exercice)
+    const du = dateDebut && dateDebut >= ex.date_debut && dateDebut <= date ? dateDebut : ex.date_debut;
     setChargement(true); setErreur('');
     Promise.all([
-      axios.get('/api/comptabilite/journaux', { ...config, params: { du: ex.date_debut, au: date } }),
+      axios.get('/api/comptabilite/journaux', { ...config, params: { du, au: date } }),
       axios.get('/api/comptabilite/etats', { ...config, params: { exercice, date } })
     ]).then(([j, e]) => { setLignes(j.data.data || []); setEtats(e.data.data); })
       .catch((e) => setErreur(e.response?.data?.message || e.message))
       .finally(() => setChargement(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exercice, date]);
+  }, [exercice, date, dateDebut]);
   useEffect(() => {
     if (onglet !== 'resultats') return;
 
@@ -199,15 +201,28 @@ export default function Comptabilite() {
               </label>
             </>
           ) : (
-            <label>Jusqu'au
-              <input
-                type="date"
-                value={date}
-                min={ex?.date_debut}
-                max={ex?.date_fin}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </label>
+                       <>
+              {(onglet === 'journaux' || onglet === 'grand-livre') && (
+                <label>Du
+                  <input
+                    type="date"
+                    value={dateDebut}
+                    min={ex?.date_debut}
+                    max={date || ex?.date_fin}
+                    onChange={(e) => setDateDebut(e.target.value)}
+                  />
+                </label>
+              )}
+              <label>Jusqu'au
+                <input
+                  type="date"
+                  value={date}
+                  min={ex?.date_debut}
+                  max={ex?.date_fin}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </label>
+            </>
           )}
           {onglet === 'journaux' && (
             <label>Journal
