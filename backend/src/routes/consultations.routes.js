@@ -26,6 +26,7 @@ router.get('/bilan',
 
 // Étape 4 : écrans comptables
 router.get('/exercices', autoriser('etats', 'L'), controller.getExercices);
+router.post('/exercices', autoriser('comptabilite', 'C'), controller.creerExercice); // exercice à date de début libre
 router.get('/journaux', autoriser('etats', 'L'), controller.getJournaux);
 router.get('/etats', autoriser('etats', 'L'), controller.getEtats);
 // B.4.2 : Compte de resultats par periode

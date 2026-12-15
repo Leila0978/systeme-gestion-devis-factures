@@ -3,6 +3,7 @@
 // B.4 : Consultations comptables
 
 const { sequelize } = require('../config/database');
+const { repondreErreur } = require('../utils/erreursMetier');
 const { QueryTypes } = require('sequelize');
 
 const erreur = (res, e) => {
@@ -106,6 +107,26 @@ exports.getExercices = async (req, res) => {
             { type: QueryTypes.SELECT });
         res.json({ success: true, data });
     } catch (e) { erreur(res, e); }
+};
+
+// POST /api/comptabilite/exercices { date_debut, date_fin } : nouvel exercice à date libre
+// (ex. 27/02/2028 → 26/02/2029) ; la base crée les trimestres et refuse chevauchement ou trou (EXE-1 à 4)
+exports.creerExercice = async (req, res) => {
+    try {
+        const { date_debut, date_fin } = req.body;
+        if (!dateValide(date_debut) || !dateValide(date_fin)) {
+            return res.status(422).json({ success: false, message: 'Indiquez la date de début et la date de fin (AAAA-MM-JJ)' });
+        }
+        const [r] = await sequelize.query('SELECT creer_exercice(CAST(:d AS DATE), CAST(:f AS DATE)) AS id',
+            { replacements: { d: date_debut, f: date_fin }, type: QueryTypes.SELECT });
+        const [ex] = await sequelize.query(
+            `SELECT e.id_exercice, e.date_debut::TEXT AS date_debut, e.date_fin::TEXT AS date_fin,
+                    (SELECT COUNT(*)::INT FROM periode p WHERE p.id_exercice = e.id_exercice) AS nb_trimestres
+             FROM exercice e WHERE e.id_exercice = :id`,
+            { replacements: { id: r.id }, type: QueryTypes.SELECT });
+        res.status(201).json({ success: true, data: ex,
+            message: `Exercice du ${date_debut.split('-').reverse().join('/')} au ${date_fin.split('-').reverse().join('/')} créé (${ex.nb_trimestres} trimestres)` });
+    } catch (e) { repondreErreur(res, e, "création d'exercice"); }
 };
 
 // Journaux : écritures validées, avec leurs lignes, filtrables par journal et par période

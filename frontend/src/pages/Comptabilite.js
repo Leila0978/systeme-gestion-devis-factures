@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import { euro } from '../utils/format';
+import { peut } from '../permissions/droits';
 
 const ONGLETS = [
   { id: 'journaux', libelle: 'Journaux' },
@@ -40,6 +41,42 @@ export default function Comptabilite() {
 
   const config = { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } };
   const ex = exercices.find((e) => String(e.id_exercice) === String(exercice));
+
+  // Nouvel exercice à date de début libre (point 7 du prof) : réservé au comptable
+  const peutCreerExercice = peut('comptabilite', 'C');
+  const [nouvelExercice, setNouvelExercice] = useState(null);   // { date_debut, date_fin } ou null
+  const unAnPlusTard = (d) => {
+    const x = new Date(d + 'T00:00:00');
+    x.setFullYear(x.getFullYear() + 1);
+    x.setDate(x.getDate() - 1);
+    return x.toLocaleDateString('sv-SE');
+  };
+  const ouvrirNouvelExercice = () => {
+    const dernier = [...exercices].sort((a, b) => (a.date_fin < b.date_fin ? 1 : -1))[0];
+    let debut = new Date().toLocaleDateString('sv-SE');
+    if (dernier) {
+      const x = new Date(dernier.date_fin.slice(0, 10) + 'T00:00:00');
+      x.setDate(x.getDate() + 1);
+      debut = x.toLocaleDateString('sv-SE');
+    }
+    setNouvelExercice({ date_debut: debut, date_fin: unAnPlusTard(debut) });
+  };
+  const creerExercice = async () => {
+    try {
+      const r = await axios.post('/api/comptabilite/exercices', nouvelExercice, config);
+      alert(r.data.message);
+      setNouvelExercice(null);
+      const liste = (await axios.get('/api/comptabilite/exercices', config)).data.data || [];
+      setExercices(liste);
+    } catch (e) {
+      alert(e.response?.data?.message || e.message);
+    }
+  };
+  const libelleExercice = (e) => {
+    const d = e.date_debut.slice(0, 10);
+    const f = e.date_fin.slice(0, 10);
+    return d.slice(5) === '01-01' && f.slice(5) === '12-31' ? d.slice(0, 4) : `${dateFr(d)} → ${dateFr(f)}`;
+  };
 
   useEffect(() => {
     axios.get('/api/comptabilite/exercices', config).then((r) => {
@@ -159,8 +196,37 @@ export default function Comptabilite() {
           <h1>Comptabilité</h1>
           <p>Écritures validées, générées depuis les factures, notes de crédit et achats</p>
         </div>
-        <button className="bouton secondaire masquer-impression" onClick={() => window.print()}>Imprimer / PDF</button>
+        <div className="masquer-impression" style={{ display: 'flex', gap: 8 }}>
+          {peutCreerExercice && (
+            <button className="bouton secondaire" onClick={ouvrirNouvelExercice}>+ Nouvel exercice</button>
+          )}
+          <button className="bouton secondaire" onClick={() => window.print()}>Imprimer / PDF</button>
+        </div>
       </div>
+
+      {nouvelExercice && (
+        <div className="fenetre-voile" onClick={() => setNouvelExercice(null)}>
+          <div className="fenetre" role="dialog" aria-label="Nouvel exercice" onClick={(e) => e.stopPropagation()}>
+            <h2>Nouvel exercice comptable</h2>
+            <p>L'exercice peut commencer n'importe quel jour (par exemple le 27 février). Les trimestres sont créés automatiquement.
+              Un premier exercice peut durer jusqu'à 24 mois.</p>
+            <div className="filtres">
+              <label>Début
+                <input type="date" value={nouvelExercice.date_debut}
+                  onChange={(e) => setNouvelExercice({ date_debut: e.target.value, date_fin: e.target.value ? unAnPlusTard(e.target.value) : '' })} />
+              </label>
+              <label>Fin
+                <input type="date" value={nouvelExercice.date_fin} min={nouvelExercice.date_debut}
+                  onChange={(e) => setNouvelExercice({ ...nouvelExercice, date_fin: e.target.value })} />
+              </label>
+            </div>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 }}>
+              <button className="bouton secondaire" onClick={() => setNouvelExercice(null)}>Annuler</button>
+              <button className="bouton" onClick={creerExercice}>Créer l'exercice</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="contenu-page" style={{ padding: '12px 28px 28px' }}>
         <div className="filtres masquer-impression">
@@ -175,7 +241,7 @@ export default function Comptabilite() {
               }
             }}>
               {exercices.map((e) => (
-                <option key={e.id_exercice} value={e.id_exercice}>{e.date_debut.slice(0, 4)}</option>
+                <option key={e.id_exercice} value={e.id_exercice}>{libelleExercice(e)}</option>
               ))}
             </select>
           </label>

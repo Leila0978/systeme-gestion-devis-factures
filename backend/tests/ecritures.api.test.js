@@ -1,6 +1,6 @@
 /**
  * Écritures demandées par le prof (point 11) : acompte, solde, note de crédit sur acompte,
- * note de crédit d'achat, amortissement et crédit (emprunt).
+ * note de crédit d'achat, amortissement et crédit (emprunt) ; exercice à date de début libre (point 7).
  * Lancer :  npm run test:ecritures
  * Prérequis : base omc_integ avec migrations/ecritures_acompte_achat.sql (install-mac.sh l'exécute).
  * Chaque lancement crée ses propres documents (suffixe S) : les données de démo ne sont pas touchées.
@@ -192,5 +192,67 @@ describe('Opérations diverses et banque : amortissement et crédit', () => {
     expect(somme('total_debit')).toBeCloseTo(somme('total_credit'), 2);
     const comptes = r.body.data.map((x) => String(x.numero || x.compte || x.numero_compte));
     for (const c of ['46', '173', '650']) expect(comptes).toContain(c);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Point 7 du prof : un exercice peut commencer n'importe quel jour (ex. le 27 février)
+describe('Exercice à date de début libre', () => {
+  const crees = [];
+  const jour = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  let debut;
+  beforeAll(async () => {
+    const r = await request(app).get('/api/comptabilite/exercices').set(bearer(CPT));
+    const fin = r.body.data.map((e) => String(e.date_fin).slice(0, 10)).sort().pop();
+    debut = jour(fin, 1);                                    // lendemain du dernier exercice
+  });
+  afterAll(async () => {                                     // on retire les exercices de test (sans écriture)
+    for (const id of crees.reverse()) {
+      await sequelize.query('DELETE FROM periode WHERE id_exercice = :id', { replacements: { id } });
+      await sequelize.query('DELETE FROM exercice WHERE id_exercice = :id', { replacements: { id } });
+    }
+  });
+  const creer = (date_debut, date_fin, token = CPT) =>
+    request(app).post('/api/comptabilite/exercices').set(bearer(token)).send({ date_debut, date_fin });
+
+  test('EX1 un exercice qui laisse un trou après le précédent est refusé (422)', async () => {
+    const r = await creer(jour(debut, 57), jour(debut, 57 + 364));
+    expect(r.status).toBe(422);
+    expect(r.body.message).toMatch(/lendemain/);
+  });
+
+  test('EX2 premier exercice long : du lendemain du précédent au 26 février de l\'année suivante (201, trimestres créés)', async () => {
+    const fin = `${Number(debut.slice(0, 4)) + 1}-02-26`;
+    const r = await creer(debut, fin);
+    expect(r.status).toBe(201);
+    crees.push(r.body.data.id_exercice);
+    expect(r.body.data.nb_trimestres).toBeGreaterThanOrEqual(4);
+  });
+
+  test('EX3 exercice qui commence le 27 février : 4 trimestres, le 1er du 27/02 au 26/05', async () => {
+    const a = Number(debut.slice(0, 4)) + 1;
+    const r = await creer(`${a}-02-27`, `${a + 1}-02-26`);
+    expect(r.status).toBe(201);
+    crees.push(r.body.data.id_exercice);
+    expect(r.body.data.nb_trimestres).toBe(4);
+    const [t] = await sequelize.query(
+      'SELECT date_debut::TEXT AS d, date_fin::TEXT AS f FROM periode WHERE id_exercice = :id ORDER BY date_debut LIMIT 1',
+      { replacements: { id: r.body.data.id_exercice }, type: QueryTypes.SELECT });
+    expect(t).toEqual({ d: `${a}-02-27`, f: `${a}-05-26` });
+    const [p] = await sequelize.query('SELECT fn_periode(CAST(:d AS DATE)) AS id', { replacements: { d: `${a}-03-15` }, type: QueryTypes.SELECT });
+    expect(p.id).toBeTruthy();                               // une écriture du 15 mars y trouve sa période
+  });
+
+  test('EX4 exercice qui chevauche un exercice existant : refus 422', async () => {
+    const a = Number(debut.slice(0, 4)) + 1;
+    const r = await creer(`${a}-06-01`, `${a + 1}-05-31`);
+    expect(r.status).toBe(422);
+  });
+
+  test('EX5 exercice de plus de 24 mois : refus 422 ; l\'admin ne peut pas créer d\'exercice : 403', async () => {
+    const r = await creer('2040-01-01', '2042-06-30');
+    expect(r.status).toBe(422);
+    const r2 = await creer('2040-01-01', '2040-12-31', ADM);
+    expect(r2.status).toBe(403);
   });
 });
