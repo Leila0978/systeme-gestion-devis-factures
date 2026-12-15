@@ -18,9 +18,6 @@ const Devis = () => {
   const [idClient, setIdClient] = useState('');
   const [expandedDevis, setExpandedDevis] = useState(null);
   
-  // État pour la remise
-  const [showRemiseModal, setShowRemiseModal] = useState(null);
-  const [remiseData, setRemiseData] = useState({ pourcentage: 0, raison: '' });
 
   const user = JSON.parse(localStorage.getItem('user') || '{}');
   const token = localStorage.getItem('token');
@@ -175,30 +172,6 @@ const Devis = () => {
     setExpandedDevis(expandedDevis === id ? null : id);
   };
 
-  // Fonction pour appliquer la remise
-  const appliquerRemise = async (id) => {
-    if (!remiseData.pourcentage || remiseData.pourcentage <= 0) {
-      return alert('Veuillez entrer un pourcentage de remise valide');
-    }
-    if (!remiseData.raison.trim()) {
-      return alert('Veuillez indiquer la raison de la remise');
-    }
-
-    try {
-      await axios.patch(`${API_URL}/devis/${id}/remise`, {
-        remise: remiseData.pourcentage,
-        raison_remise: remiseData.raison
-      }, config);
-      
-      alert(`Remise de ${remiseData.pourcentage}% appliquée avec succès !`);
-      setShowRemiseModal(null);
-      setRemiseData({ pourcentage: 0, raison: '' });
-      fetchDevis();
-    } catch (err) {
-      alert('Erreur: ' + (err.response?.data?.message || err.message));
-    }
-  };
-
   const getStatut = (s) => {
     const classes = { brouillon: 'attention', envoye: 'info', accepte: 'ok', refuse: 'erreur' };
     const labels = { brouillon: 'En attente', envoye: 'Envoyé', accepte: 'Accepté', refuse: 'Refusé' };
@@ -207,67 +180,6 @@ const Devis = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--fond)' }}>
-      {/* Modal Remise */}
-      {showRemiseModal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ background: 'var(--carte)', padding: '30px', borderRadius: '15px', width: '90%', maxWidth: '450px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)' }}>
-            <h2 style={{ margin: '0 0 20px 0', color: 'var(--bleu)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              🏷️ Appliquer une Remise
-            </h2>
-            
-            <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold', color: 'var(--marine)' }}>
-                Pourcentage de remise (%)
-              </label>
-              <input
-                type="number"
-                min="0"
-                max="100"
-                value={remiseData.pourcentage}
-                onChange={(e) => setRemiseData({ ...remiseData, pourcentage: parseFloat(e.target.value) || 0 })}
-                style={{ width: '100%', padding: '12px', border: '2px solid var(--bord)', borderRadius: '8px', fontSize: '18px', textAlign: 'center' }}
-                placeholder="Ex: 10"
-              />
-            </div>
-
-            <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold', color: 'var(--marine)' }}>
-                Raison de la remise
-              </label>
-              <textarea
-                value={remiseData.raison}
-                onChange={(e) => setRemiseData({ ...remiseData, raison: e.target.value })}
-                style={{ width: '100%', padding: '12px', border: '2px solid var(--bord)', borderRadius: '8px', fontSize: '14px', minHeight: '80px', resize: 'vertical' }}
-                placeholder="Ex: Fidélité client, Offre promotionnelle, Remise commerciale..."
-              />
-            </div>
-
-            {remiseData.pourcentage > 0 && (
-              <div style={{ background: 'var(--succes-pale)', padding: '15px', borderRadius: '8px', marginBottom: '20px' }}>
-                <div style={{ color: 'var(--succes)', fontWeight: 'bold' }}>
-                  Aperçu: -{remiseData.pourcentage}% de remise
-                </div>
-              </div>
-            )}
-
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button
-                onClick={() => appliquerRemise(showRemiseModal)}
-                style={{ flex: 1, padding: '12px', background: '#4caf50', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', fontSize: '16px' }}
-              >
-                ✓ Appliquer
-              </button>
-              <button
-                onClick={() => { setShowRemiseModal(null); setRemiseData({ pourcentage: 0, raison: '' }); }}
-                style={{ flex: 1, padding: '12px', background: '#95a5a6', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '16px' }}
-              >
-                Annuler
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="entete-page entete-avec-actions">
         <div>
           <h1>{isAdmin ? 'Devis' : 'Mes demandes de devis'}</h1>
@@ -463,10 +375,6 @@ const Devis = () => {
                         <option value="refuse">Refusé</option>
                       </select>
                     </label>
-                    <button className="bouton secondaire"
-                      onClick={() => { setShowRemiseModal(d.id_devis); setRemiseData({ pourcentage: parseFloat(d.remise) || 0, raison: d.raison_remise || '' }); }}>
-                      {parseFloat(d.remise || 0) > 0 ? 'Modifier la remise' : 'Appliquer une remise'}
-                    </button>
                     <span className="espaceur" />
                     <button className="bouton danger" onClick={() => handleDelete(d.id_devis)}>Supprimer</button>
                     {d.statut === 'accepte' && (

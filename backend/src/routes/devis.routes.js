@@ -13,7 +13,6 @@ router.put('/:id', autoriser('devis', 'M'), devisController.updateDevis);       
 router.delete('/:id', autoriser('devis', 'M'), devisController.deleteDevis);
 router.patch('/:id/statut', autoriser('devis', 'M'), devisController.updateStatut);
 router.patch('/:id/lignes/:idLigne/taux', autoriser('devis', 'M'), devisController.changerTauxLigne); // l'admin choisit le taux
-router.patch('/:id/remise', autoriser('devis', 'M'), devisController.appliquerRemise);
 router.post('/:id/convertir-facture', autoriser('factures', 'C'), devisController.convertirEnFacture);
 
 module.exports = router;
