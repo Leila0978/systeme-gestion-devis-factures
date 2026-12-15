@@ -283,7 +283,7 @@ const Factures = () => {
                         <button className="bouton petit secondaire" onClick={() => ouvrirNoteCredit(f)}
                           title="Créer une note de crédit sur cette facture">Note de crédit</button>
                       )}
-                      {isAdmin && (<>
+                      {isAdmin && f.statut_document === 'emise' && (<>
                       {peutEnvoyerPeppol ? (
                         <button
                           className={'bouton petit ' + (etatPeppol(f.id_facture).bloque ? 'secondaire' : '')}
