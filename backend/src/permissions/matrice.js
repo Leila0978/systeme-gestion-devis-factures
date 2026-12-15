@@ -29,6 +29,8 @@ const MATRICE = {
   entreprise:            { super_admin: 'CLM', admin: 'L',   comptable: 'L',   client: ''   },
   clients:               { super_admin: 'CLM', admin: 'CLM', comptable: 'L',   client: 'LM' },
   devis:                 { super_admin: 'CLM', admin: 'CLM', comptable: 'L',   client: 'CL' },
+  // Demande du prof : c'est le CLIENT qui accepte ou refuse son devis (V = valider), pas l'admin
+  reponse_devis:         { super_admin: '',    admin: '',    comptable: '',    client: 'V'  },
   factures:              { super_admin: 'CL',  admin: 'CL',  comptable: 'L',   client: 'L'  },
   peppol:                { super_admin: 'CL',  admin: 'CL',  comptable: 'L',   client: ''   },
   // Demande du prof : l'admin enregistre le paiement reçu ; le comptable le consulte
@@ -51,6 +53,7 @@ const LIBELLES_RESSOURCES = {
   entreprise: "Fiche de l'entreprise",
   clients: 'Clients',
   devis: 'Devis',
+  reponse_devis: 'Accepter ou refuser un devis',
   factures: 'Factures',
   peppol: 'Envoi PEPPOL',
   paiements: 'Paiements reçus',

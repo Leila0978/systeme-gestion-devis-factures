@@ -174,6 +174,11 @@ exports.updateStatut = async (req, res) => {
     if (!STATUTS.includes(req.body.statut)) {
       return res.status(400).json({ success: false, message: 'Statut inconnu : ' + req.body.statut });
     }
+    // Demande du prof : l'admin envoie le devis, c'est le client qui l'accepte ou le refuse
+    if (['accepte', 'refuse'].includes(req.body.statut)) {
+      return res.status(403).json({ success: false, code: 'ACCES_REFUSE',
+        message: "C'est le client qui accepte ou refuse le devis. Envoyez-lui le devis." });
+    }
     const devis = await Devis.findByPk(req.params.id);
     if (!devis) return res.status(404).json({ success: false, message: 'Devis non trouve' });
     // Le trigger de la base enregistre date_acceptation et fige le devis accepté (A.2.2)
@@ -182,6 +187,40 @@ exports.updateStatut = async (req, res) => {
     res.json({ success: true, message: 'Statut mis a jour', data: devis });
   } catch (error) {
     repondreErreur(res, error, 'statut devis');
+  }
+};
+
+/**
+ * Réponse du client à un devis (demande du prof) : PATCH /api/devis/:id/reponse { decision }
+ *   1. décision « accepte » ou « refuse », sinon 422 ;
+ *   2. le devis doit appartenir au client connecté, sinon 403 ;
+ *   3. le devis doit avoir été envoyé par l'entreprise (statut « envoye »), sinon 422 ;
+ *   4. le devis ne doit pas être expiré (date de validité dépassée), sinon 422.
+ * Le trigger de la base enregistre date_acceptation et fige le devis accepté.
+ */
+exports.repondreDevis = async (req, res) => {
+  try {
+    const decision = req.body.decision;
+    if (!['accepte', 'refuse'].includes(decision)) {
+      throw new ErreurMetier(422, "Réponse attendue : « accepte » ou « refuse »");
+    }
+    const devis = await Devis.findByPk(req.params.id);
+    if (!devis) return res.status(404).json({ success: false, message: 'Devis non trouve' });
+    const fiche = await ficheClientDe(req.user);
+    if (!fiche || fiche.id_client !== devis.id_client) return refusAutreClient(res);
+    if (devis.statut !== 'envoye') {
+      throw new ErreurMetier(422, "Seul un devis envoyé par l'entreprise peut être accepté ou refusé");
+    }
+    const finValidite = new Date(devis.date_validite);
+    finValidite.setHours(23, 59, 59, 999);
+    if (finValidite < new Date()) throw new ErreurMetier(422, 'Ce devis a expiré : demandez un nouveau devis');
+    await devis.update({ statut: decision });
+    await devis.reload();
+    res.json({ success: true,
+      message: decision === 'accepte' ? 'Devis accepté : merci !' : 'Devis refusé',
+      data: devis });
+  } catch (error) {
+    repondreErreur(res, error, 'réponse au devis');
   }
 };
 
