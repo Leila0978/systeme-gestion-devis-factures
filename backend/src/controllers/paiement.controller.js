@@ -34,19 +34,38 @@ exports.enregistrer = async (req, res) => {
     const montant = parseFloat(req.body.montant);
     if (!dateValide(date)) throw new ErreurMetier(422, 'Indiquez la date du paiement');
     if (!(montant > 0)) throw new ErreurMetier(422, 'Indiquez un montant positif');
-    // Module comptable coupé : on met seulement à jour le suivi de la facture (pas d'écriture)
+    // Module comptable coupé : pas d'écriture BAN, mais le paiement est gardé (date, montant, qui)
+    // et les mêmes contrôles que la fonction enregistrer_paiement s'appliquent.
     if (!require('../modules/comptabilite').actif()) {
-      const [f] = await sequelize.query(
-        `UPDATE facture SET montant_paye = COALESCE(montant_paye, 0) + :montant,
-                montant_restant = montant_restant - :montant,
-                statut_paiement = CASE WHEN montant_restant - :montant <= 0 THEN 'payee' ELSE 'partielle' END
-         WHERE id_facture = CAST(:facture AS INTEGER) AND montant_restant >= :montant
-         RETURNING numero_facture, montant_restant`,
-        { replacements: { facture: req.params.id, montant }, type: QueryTypes.SELECT });
-      if (!f) throw new ErreurMetier(422, 'Facture introuvable ou montant supérieur au reste à payer');
+      const data = await sequelize.transaction(async (t) => {
+        const q = (sql, replacements) => sequelize.query(sql, { replacements, type: QueryTypes.SELECT, transaction: t });
+        const [f] = await q(`SELECT id_facture, numero_facture, type_document, statut_document,
+                                    CAST(date_emission AS DATE)::TEXT AS date_emission, montant_restant
+                             FROM facture WHERE id_facture = CAST(:id AS INTEGER) FOR UPDATE`, { id: req.params.id });
+        if (!f) throw new ErreurMetier(404, 'Facture introuvable');
+        if (f.type_document !== 'facture' || f.statut_document !== 'emise') {
+          throw new ErreurMetier(422, 'Un paiement se fait sur une facture émise (pas un brouillon ni une note de crédit)');
+        }
+        if (date < f.date_emission) throw new ErreurMetier(422, `Le paiement ne peut pas précéder la facture (${f.date_emission.split('-').reverse().join('/')})`);
+        if (montant > parseFloat(f.montant_restant) + 0.001) {
+          throw new ErreurMetier(422, `Montant supérieur au reste à payer (${parseFloat(f.montant_restant).toFixed(2).replace('.', ',')} €)`);
+        }
+        const annee = date.slice(0, 4);
+        await q('SELECT pg_advisory_xact_lock(hashtext(:cle))', { cle: `PAI-${annee}` });
+        const [n] = await q(`SELECT COUNT(*) + 1 AS n FROM paiement WHERE numero_paiement LIKE :p`, { p: `PAI-${annee}-%` });
+        const numero = `PAI-${annee}-${String(n.n).padStart(3, '0')}`;
+        await q(`INSERT INTO paiement (numero_paiement, date_paiement, montant, mode_paiement, reference_transaction, id_facture, id_utilisateur)
+                 VALUES (:numero, CAST(:date AS DATE), :montant, :mode, :ref, :id, :user) RETURNING id_paiement`,
+          { numero, date, montant, mode: mode || 'virement', ref: reference || null, id: f.id_facture, user: req.user.id_utilisateur });
+        const [m] = await q(`UPDATE facture SET montant_paye = COALESCE(montant_paye, 0) + :montant,
+                                    montant_restant = montant_restant - :montant,
+                                    statut_paiement = CASE WHEN montant_restant - :montant <= 0.001 THEN 'payee' ELSE 'partielle' END
+                             WHERE id_facture = :id RETURNING montant_restant`, { montant, id: f.id_facture });
+        return { numero, numero_facture: f.numero_facture, montant_restant: m.montant_restant };
+      });
       return res.status(201).json({ success: true,
-        message: `Paiement enregistré sur ${f.numero_facture} — reste à payer : ${parseFloat(f.montant_restant).toFixed(2).replace('.', ',')} €`,
-        data: f });
+        message: `Paiement ${data.numero} enregistré sur ${data.numero_facture} — reste à payer : ${parseFloat(data.montant_restant).toFixed(2).replace('.', ',')} €`,
+        data });
     }
     const data = await sequelize.transaction(async (t) => {
       const [p] = await sequelize.query(
