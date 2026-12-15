@@ -76,7 +76,7 @@ const Register = () => {
           {pro && (
             <div className="form-group">
               <label htmlFor="numero_tva">Numéro de TVA</label>
-              <input id="numero_tva" type="text" name="numero_tva" value={formData.numero_tva} onChange={handleChange} placeholder="BE0123456789" />
+              <input id="numero_tva" type="text" name="numero_tva" value={formData.numero_tva} onChange={handleChange} placeholder="BE0123456789" required={pro} />
               <small className="aide">Nécessaire pour recevoir vos factures par le réseau PEPPOL.</small>
             </div>
           )}
