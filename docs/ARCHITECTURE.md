@@ -258,6 +258,42 @@ FOR EACH ROW
 EXECUTE FUNCTION update_date_modification();
 ```
 
+## Module comptable
+
+Le module comptable (comptabilité en partie double) s'ajoute au système de facturation. Il peut être activé ou désactivé avec `MODULE_COMPTABLE=1` ou `0` dans `backend/.env` (voir `docs/MODULE-COMPTABLE.md`). Quand il est désactivé, les routes comptables ne sont pas montées et les droits comptables disparaissent.
+
+### Backend
+
+- `backend/src/modules/comptabilite.js` : interrupteur du module (`actif`, `RESSOURCES_COMPTABLES`, `comptabiliserFacture`).
+- Routes montées seulement si le module est actif :
+  - `/api/achats` : fournisseurs et factures d'achat
+  - `/api/ecritures` : plan comptable, liste, création, validation et suppression d'écritures
+  - `/api/comptabilite` : journaux, grand livre, balance, bilan, exercices
+  - `/api/tva` : état préparatoire de TVA (par période), paramètres de périodicité
+- `/api/paiements` : enregistrement des paiements (écriture banque / clients).
+- `/api/permissions` : droits par rôle (super_admin, admin, comptable, client).
+
+### Frontend
+
+Pages : Comptabilité (onglets Journaux, Grand livre, Balance, Bilan, Compte de résultats), Écritures, Achats, État de TVA, Paiements.
+
+### Base de données (PostgreSQL)
+
+- Tables : `exercice`, `periode`, `journal`, `compte_comptable`, `ecriture`, `ligne_ecriture`, `taux_tva`, `fournisseur`, `facture_achat`, `ligne_facture_achat`, `avenant`, `ligne_avenant`, `societe`, `journal_audit`.
+- Fonctions de comptabilisation : `comptabiliser_facture`, `comptabiliser_achat`, `enregistrer_paiement`, `enregistrer_remboursement`, `contre_passer`, `fn_bilan_a_date`.
+- Règles métier (triggers) : écritures équilibrées, lignes figées après validation, devis figés.
+- Vues de consultation : `v_journaux`, `v_grand_livre`, `v_balance`, `v_bilan`, `v_compte_resultats`, `v_tva_ecritures`, `v_tva_ventes_base`, `v_tva_achats_base`.
+
+### Flux comptable
+
+1. Une facture émise est comptabilisée dans le journal VEN (clients, ventes, TVA à payer).
+2. Une facture d'achat est comptabilisée dans le journal ACH (achats, TVA à récupérer, fournisseurs).
+3. Une note de crédit est comptabilisée en sens inverse.
+4. Un paiement est comptabilisé dans le journal BAN (banque / clients).
+5. Le bilan, la balance et l'état de TVA sont calculés à partir des écritures validées.
+
+---
+
 ## Intégration externe: PEPPOL
 
 ### Description
