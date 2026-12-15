@@ -12,6 +12,7 @@
     "test:scenarios": "jest tests/scenarios.api.test.js --runInBand --forceExit --verbose",
     "test:ecritures": "jest tests/ecritures.api.test.js --runInBand --forceExit --verbose",
     "test:archivage": "jest tests/archivage.api.test.js --runInBand --forceExit --verbose",
+    "test:concordance": "jest tests/concordance.api.test.js --runInBand --forceExit --verbose",
     "test:tva": "jest tests/tva.unit.test.js tests/tva.api.test.js --runInBand --forceExit",
     "test:peppol": "node --test --test-reporter=spec tests/peppol/essais-peppol.js",
     "test:peppyrus": "node --test --test-reporter=spec tests/peppol/essais-peppyrus.js",
