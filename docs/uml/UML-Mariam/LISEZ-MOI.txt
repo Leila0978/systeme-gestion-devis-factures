@@ -1,0 +1,45 @@
+PAQUET DE Mariam
+Fichiers à copier dans docs/uml :
+  - sequence-devis-facture-ecriture.md
+  - sequence-devis-facture-ecriture.mmd
+  - sequence-devis-facture-ecriture.png
+  - sequence-note-credit-ecriture-inverse.md
+  - sequence-note-credit-ecriture-inverse.mmd
+  - sequence-note-credit-ecriture-inverse.png
+
+Message du commit (Summary) :  UML : séquences devis-facture-écriture et note de crédit-écriture inverse
+
+COMMENT METTRE TA PARTIE UML SUR LE GIT (avec ton nom)
+=====================================================
+
+Avant de commencer
+- Il faut un compte GitHub, et que Leïla t'ait ajouté(e) au projet
+  (GitHub > le projet > Settings > Collaborators). Accepte l'invitation reçue par e-mail.
+
+1. Installer GitHub Desktop (le plus simple)
+   https://desktop.github.com  > télécharger > ouvrir > glisser dans Applications (Mac)
+   Ouvre-le et clique « Sign in to GitHub.com » avec TON compte.
+   C'est ce compte qui donne TON NOM sur le Git.
+
+2. Récupérer le projet
+   File > Clone Repository > onglet « GitHub.com » > choisis « systeme-gestion-devis-factures »
+   > Local Path : laisse tel quel > Clone.
+   (Si tu l'as déjà : bouton « Fetch origin » puis « Pull origin » en haut.)
+
+3. Mettre tes fichiers
+   Dans GitHub Desktop : Repository > Show in Finder (ou Show in Explorer sur Windows).
+   Ouvre le dossier  docs  puis  uml.
+   Copie dedans les fichiers de TON paquet (remplace si on te le demande).
+
+4. Envoyer
+   Retourne dans GitHub Desktop : tes fichiers apparaissent à gauche.
+   En bas à gauche, dans « Summary », écris le message indiqué dans ton paquet.
+   Clique « Commit to main ».
+   Clique « Fetch origin », puis « Pull origin » si le bouton apparaît.
+   Clique « Push origin ».
+
+5. Vérifier
+   Va sur la page GitHub du projet > « commits » : ton nom doit apparaître.
+
+Règles du groupe : prévenir le groupe avant de pousser, et toujours faire
+« Fetch / Pull » juste avant « Push ».
