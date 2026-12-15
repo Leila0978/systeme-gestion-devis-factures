@@ -207,9 +207,8 @@ CREATE INDEX idx_notification_utilisateur ON notification(id_utilisateur);
 -- ================================================
 
 -- Insérer un client test
-INSERT INTO client (nom, prenom, email, telephone, adresse, ville, code_postal, type_client)
-VALUES ('Dupont', 'Jean', 'jean.dupont@example.com', '+32 2 123 45 67', '123 Rue de la Loi', 'Bruxelles', '1000', 'professionnel');
-
+INSERT INTO client (nom, prenom, email, telephone, adresse, ville, code_postal, type_client, numero_tva)
+VALUES ('Dupont', 'Jean', 'jean.dupont@example.com', '+32 2 123 45 67', '123 Rue de la Loi', 'Bruxelles', '1000', 'professionnel', 'BE0555123476');
 -- Insérer un utilisateur admin (mot de passe: admin123)
 INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, role, telephone)
 VALUES ('Admin', 'Système', 'admin@omc.be', '$2a$10$x5/61XaR9K0kkJB6uHjGE.CFCIJ7Z/dzjxK7J9DKDcOJJhy.LKkZC', 'admin', '+32 2 999 99 99');

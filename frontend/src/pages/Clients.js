@@ -47,8 +47,7 @@ function Clients() {
       fetchClients();
       alert('Client mis à jour !');
     } catch (error) {
-      alert('Erreur lors de la mise à jour');
-    }
+      alert(error.response?.data?.message || 'Erreur lors de la mise à jour');    }
   };
 
   const handleDelete = async (id) => {
