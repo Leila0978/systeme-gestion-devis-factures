@@ -18,6 +18,8 @@ for s in schema.sql migrations/b1_roles_comptable.sql b2_02_tables_comptables.sq
   echo "→ database/$s"
   "$PSQL" -U "$UTILISATEUR_PG" -d "$BASE" -q -v ON_ERROR_STOP=1 -f "database/$s" >/dev/null
 done
+echo "→ deploiement/vendeur-peppyrus.sql"
+"$PSQL" -U "$UTILISATEUR_PG" -d "$BASE" -q -v ON_ERROR_STOP=1 -f deploiement/vendeur-peppyrus.sql >/dev/null
 echo "✅ Base $BASE prête"
 if [ ! -f backend/.env ]; then
   cp backend/.env.example backend/.env

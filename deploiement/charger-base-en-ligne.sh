@@ -19,4 +19,6 @@ for s in schema.sql migrations/b1_roles_comptable.sql b2_02_tables_comptables.sq
   echo "→ database/$s"
   "$PSQL" "$URL" -q -v ON_ERROR_STOP=1 -f "database/$s" >/dev/null
 done
+echo "→ deploiement/vendeur-peppyrus.sql"
+"$PSQL" "$URL" -q -v ON_ERROR_STOP=1 -f deploiement/vendeur-peppyrus.sql >/dev/null
 echo "✅ Base en ligne prête"
