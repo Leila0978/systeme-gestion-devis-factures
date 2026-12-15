@@ -1,6 +1,6 @@
 /**
  * Paiements reçus (demande du prof du 10/12) : confirmés à la main, avec leur date.
- * Qui : le comptable (ou le super-admin) ; l'admin, qui émet les factures, ne fait que lire
+ * Qui : l'admin (ou le super-admin), à la demande du prof ; le comptable ne fait que lire
  * → séparation des tâches. La base (enregistrer_paiement, b2_11) crée l'écriture de banque
  * 550 D / 400 C à la date du paiement et met la facture à « payée » ou « partielle ».
  */

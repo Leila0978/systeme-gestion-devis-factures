@@ -31,8 +31,8 @@ const MATRICE = {
   devis:                 { super_admin: 'CLM', admin: 'CLM', comptable: 'L',   client: 'CL' },
   factures:              { super_admin: 'CL',  admin: 'CL',  comptable: 'L',   client: 'L'  },
   peppol:                { super_admin: 'CL',  admin: 'CL',  comptable: 'L',   client: ''   },
-  // Séparation des tâches : l'admin émet la facture, le comptable confirme le paiement reçu
-  paiements:             { super_admin: 'CL',  admin: 'L',   comptable: 'CL',  client: ''   },
+  // Demande du prof : l'admin enregistre le paiement reçu ; le comptable le consulte
+  paiements:             { super_admin: 'CL',  admin: 'CL',  comptable: 'L',   client: ''   },
   // Fournisseurs et factures d'achat (sans devis)
   achats:                { super_admin: 'CL',  admin: 'CL',  comptable: 'CL',  client: ''   },
   produits:              { super_admin: 'CLM', admin: 'CLM', comptable: 'L',   client: 'L'  },
