@@ -1,6 +1,6 @@
 const { Devis, Client, LigneDevis, Facture } = require('../models');
 const transporter = require('../config/email');
-const PDFDocument = require('pdfkit');
+const { pdfFacture } = require('../utils/pdfFacture');
 const { QueryTypes } = require('sequelize');
 const { sequelize } = require('../config/database');
 const { ErreurMetier, repondreErreur } = require('../utils/erreursMetier');
@@ -218,119 +218,6 @@ exports.appliquerRemise = async (req, res) => {
   }
 };
 
-async function generatePDFBuffer(facture, lignes) {
-  const [societe] = await sequelize.query('SELECT * FROM societe ORDER BY id_societe LIMIT 1', { type: QueryTypes.SELECT });
-  const soc = societe || {};
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ margin: 50 });
-    const chunks = [];
-    doc.on('data', chunk => chunks.push(chunk));
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.on('error', reject);
-
-    // En-tête entreprise
-    doc.fontSize(24).fillColor('#667eea').text(soc.nom || 'Anneessens & Co', 50, 50);
-    doc.fontSize(10).fillColor('#666').text('Solutions Panneaux Solaires', 50, 80);
-    doc.text(soc.adresse || '', 50, 95);
-    doc.text(`${soc.code_postal || ''} ${soc.ville || ''}`.trim(), 50, 110);
-    doc.text(`TVA: ${soc.numero_tva || ''}`, 50, 125);
-
-    // Titre FACTURE
-    doc.fontSize(28).fillColor('#333').text('FACTURE', 400, 50);
-    doc.fontSize(10).fillColor('#666').text('No ' + facture.numero_facture, 400, 85);
-    doc.text('Date: ' + new Date(facture.date_emission).toLocaleDateString('fr-FR'), 400, 100);
-    doc.text('Echeance: ' + new Date(facture.date_echeance).toLocaleDateString('fr-FR'), 400, 115);
-
-    // Ligne séparatrice
-    doc.moveTo(50, 160).lineTo(550, 160).stroke('#667eea');
-
-    // Infos client
-    doc.fontSize(12).fillColor('#667eea').text('Facture a:', 50, 180);
-    doc.fontSize(11).fillColor('#333');
-    var clientNom = facture.Client ? facture.Client.nom : '';
-    var clientPrenom = facture.Client ? facture.Client.prenom : '';
-    doc.text(clientNom + ' ' + clientPrenom, 50, 200);
-    if (facture.Client && facture.Client.adresse) doc.text(facture.Client.adresse, 50, 215);
-    if (facture.Client && (facture.Client.code_postal || facture.Client.ville)) {
-      doc.text((facture.Client.code_postal || '') + ' ' + (facture.Client.ville || ''), 50, 230);
-    }
-    if (facture.Client && facture.Client.numero_tva) doc.text('TVA: ' + facture.Client.numero_tva, 50, 245);
-
-    // Tableau des produits
-    var yPos = 290;
-    
-    // En-tête tableau
-    doc.fillColor('#667eea').rect(50, yPos, 500, 25).fill();
-    doc.fillColor('#fff').fontSize(10);
-    doc.text('Description', 60, yPos + 8);
-    doc.text('Qte', 350, yPos + 8);
-    doc.text('Prix unit.', 400, yPos + 8);
-    doc.text('Total', 480, yPos + 8);
-
-    yPos += 25;
-
-    // Lignes du tableau
-    if (lignes && lignes.length > 0) {
-      for (var i = 0; i < lignes.length; i++) {
-        var ligne = lignes[i];
-        var bgColor = i % 2 === 0 ? '#f9f9f9' : '#ffffff';
-        doc.fillColor(bgColor).rect(50, yPos, 500, 25).fill();
-        doc.fillColor('#333').fontSize(9);
-        
-        var description = ligne.description_personnalisee || 'Produit';
-        var quantite = parseFloat(ligne.quantite) || 1;
-        var prixUnit = parseFloat(ligne.prix_unitaire) || 0;
-        var total = quantite * prixUnit;
-        
-        doc.text(description.substring(0, 50), 60, yPos + 8, { width: 280 });
-        doc.text(String(quantite), 355, yPos + 8);
-        doc.text(prixUnit.toFixed(2) + ' EUR', 395, yPos + 8);
-        doc.text(total.toFixed(2) + ' EUR', 475, yPos + 8);
-        yPos += 25;
-      }
-    } else {
-      doc.fillColor('#f9f9f9').rect(50, yPos, 500, 25).fill();
-      doc.fillColor('#999').fontSize(9);
-      doc.text('Produits selon devis', 60, yPos + 8);
-      yPos += 25;
-    }
-
-    // Remise si applicable
-    if (facture.remise && parseFloat(facture.remise) > 0) {
-      yPos += 10;
-      doc.fillColor('#ff9800').fontSize(10);
-      doc.text('Remise (' + facture.remise + '%):', 380, yPos);
-      var montantRemise = parseFloat(facture.montant_ht) * parseFloat(facture.remise) / (100 - parseFloat(facture.remise));
-      doc.text('-' + montantRemise.toFixed(2) + ' EUR', 480, yPos);
-      yPos += 15;
-    }
-
-    // Totaux
-    yPos += 10;
-    doc.fontSize(10);
-    doc.fillColor('#666').text('Total HTVA:', 380, yPos);
-    doc.fillColor('#333').text(parseFloat(facture.montant_ht || 0).toFixed(2) + ' EUR', 480, yPos);
-    
-    yPos += 20;
-    doc.fillColor('#666').text('TVA (21%):', 380, yPos);
-    doc.fillColor('#333').text(parseFloat(facture.montant_tva || 0).toFixed(2) + ' EUR', 480, yPos);
-    
-    yPos += 25;
-    doc.fillColor('#667eea').rect(370, yPos - 5, 180, 30).fill();
-    doc.fillColor('#fff').fontSize(12).text('Total TVAC:', 380, yPos + 3);
-    doc.text(parseFloat(facture.montant_ttc || 0).toFixed(2) + ' EUR', 480, yPos + 3);
-
-    // Pied de page
-    yPos += 60;
-    doc.fillColor('#666').fontSize(9);
-    doc.text('Conditions de paiement: 30 jours', 50, yPos);
-    doc.text(soc.iban ? `IBAN: ${soc.iban}` : 'IBAN: non renseigné', 50, yPos + 15);
-    doc.text('Merci pour votre confiance!', 50, yPos + 35);
-
-    doc.end();
-  });
-}
-
 /**
  * Conversion d'un devis accepté en facture — chaîne devis → facture → écriture.
  * Tout se fait dans UNE transaction : si une étape échoue, rien n'est enregistré.
@@ -502,13 +389,13 @@ exports.convertirEnFacture = async (req, res) => {
   try {
     const factureComplete = await Facture.findByPk(resultat.facture.id_facture, { include: [{ model: Client }] });
     if (factureComplete && factureComplete.Client && factureComplete.Client.email) {
-      const pdfBuffer = await generatePDFBuffer(factureComplete, resultat.lignes);
+      const pdfBuffer = await pdfFacture(factureComplete.id_facture);   // même PDF que le téléchargement
       await transporter.sendMail({
         from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
         to: factureComplete.Client.email,
         subject: 'Votre facture ' + resultat.facture.numero_facture,
         html: '<p>Bonjour,</p><p>Votre facture est en pièce jointe.</p><p>Montant : '
-          + parseFloat(resultat.facture.montant_ttc).toFixed(2) + ' EUR</p>',
+          + parseFloat(resultat.facture.montant_ttc).toFixed(2).replace('.', ',') + ' €</p>',
         attachments: [{ filename: 'facture-' + resultat.facture.numero_facture + '.pdf',
           content: pdfBuffer, contentType: 'application/pdf' }]
       });
