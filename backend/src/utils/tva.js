@@ -161,13 +161,15 @@ function calculerFacturesAchat(lignes) {
         id_facture_achat: l.id_facture_achat,
         numero: l.numero_fournisseur,
         fournisseur: l.fournisseur,
+        type_document: l.type_document || 'facture',
         parTaux: new Map(),
         tva: 0,
         tva_deductible: 0,
       });
     }
     const f = factures.get(l.id_facture_achat);
-    const base = toCents(l.base);
+    // une note de crédit d'achat (migrations/ecritures_acompte_achat.sql) diminue la TVA déductible
+    const base = (l.type_document === 'note_credit' ? -1 : 1) * toCents(l.base);
     const tva = tvaSurBase(base, l.taux);
     const pct = l.pourcentage_deductible === null || l.pourcentage_deductible === undefined ? 10000 : toCents(l.pourcentage_deductible);
     const deductible = divArrondi(tva * pct, 10000);

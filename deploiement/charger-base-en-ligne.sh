@@ -15,7 +15,7 @@ else echo "❌ psql introuvable : brew install postgresql@16"; exit 1; fi
 "$PSQL" "$URL" -q -c "SELECT 1;" >/dev/null || { echo "❌ Connexion impossible : vérifie l'adresse"; exit 1; }
 echo "→ Remise à zéro du schéma public"
 "$PSQL" "$URL" -q -v ON_ERROR_STOP=1 -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-for s in schema.sql migrations/b1_roles_comptable.sql b2_02_tables_comptables.sql b2_03_reference.sql b2_04_evolution_existant.sql b2_05_regles_metier.sql b2_11_paiement.sql 10_tva_etat.sql consultations_comptables.sql migrations/journaux_notes_credit.sql migrations/solde_tva_ajustement.sql migrations/etape5_peppol.sql test/etape5_donnees_demo.sql test/scenario_prof.sql; do
+for s in schema.sql migrations/b1_roles_comptable.sql b2_02_tables_comptables.sql b2_03_reference.sql migrations/plan_comptable_pcmn.sql b2_04_evolution_existant.sql b2_05_regles_metier.sql b2_11_paiement.sql 10_tva_etat.sql consultations_comptables.sql migrations/journaux_notes_credit.sql migrations/solde_tva_ajustement.sql migrations/ecritures_acompte_achat.sql migrations/etape5_peppol.sql test/etape5_donnees_demo.sql test/scenario_prof.sql test/donnees_bilan_annuel.sql; do
   echo "→ database/$s"
   "$PSQL" "$URL" -q -v ON_ERROR_STOP=1 -f "database/$s" >/dev/null
 done

@@ -14,7 +14,7 @@ if ! "$PSQL" -U "$UTILISATEUR_PG" -d postgres -c "SELECT 1;" >/dev/null 2>&1; th
   echo "❌ PostgreSQL ne répond pas : brew services start postgresql@16"; exit 1; fi
 echo "→ Création de la base $BASE (omc_db n'est pas touchée)"
 "$PSQL" -U "$UTILISATEUR_PG" -d postgres -q -c "DROP DATABASE IF EXISTS $BASE WITH (FORCE);" -c "CREATE DATABASE $BASE;"
-for s in schema.sql migrations/b1_roles_comptable.sql b2_02_tables_comptables.sql b2_03_reference.sql b2_04_evolution_existant.sql b2_05_regles_metier.sql b2_11_paiement.sql 10_tva_etat.sql consultations_comptables.sql migrations/journaux_notes_credit.sql migrations/solde_tva_ajustement.sql migrations/etape5_peppol.sql test/etape5_donnees_demo.sql test/scenario_prof.sql; do
+for s in schema.sql migrations/b1_roles_comptable.sql b2_02_tables_comptables.sql b2_03_reference.sql migrations/plan_comptable_pcmn.sql b2_04_evolution_existant.sql b2_05_regles_metier.sql b2_11_paiement.sql 10_tva_etat.sql consultations_comptables.sql migrations/journaux_notes_credit.sql migrations/solde_tva_ajustement.sql migrations/ecritures_acompte_achat.sql migrations/etape5_peppol.sql test/etape5_donnees_demo.sql test/scenario_prof.sql test/donnees_bilan_annuel.sql; do
   echo "→ database/$s"
   "$PSQL" -U "$UTILISATEUR_PG" -d "$BASE" -q -v ON_ERROR_STOP=1 -f "database/$s" >/dev/null
 done

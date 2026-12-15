@@ -8,5 +8,6 @@ router.get('/fournisseurs', autoriser('achats', 'L'), c.listerFournisseurs);
 router.post('/fournisseurs', autoriser('achats', 'C'), c.creerFournisseur);
 router.get('/', autoriser('achats', 'L'), c.listerAchats);
 router.post('/', autoriser('achats', 'C'), c.creerAchat);
+router.post('/:id/note-credit', autoriser('achats', 'C'), c.creerNoteCreditAchat); // note de crédit du fournisseur
 
 module.exports = router;

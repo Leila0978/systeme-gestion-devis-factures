@@ -1,0 +1,43 @@
+// Cas d'utilisation 3/3 — Module comptable (détachable : MODULE_COMPTABLE=0)
+// Rôles réels de l'application (backend/src/permissions/matrice.js) : super_admin, admin, comptable, client.
+// Rendu :  dot -Tpng cas-utilisation-3-comptabilite.dot -o cas-utilisation-3-comptabilite.png   (acteur.png doit être dans le même dossier)
+digraph CU {
+  graph [rankdir=LR, nodesep=0.3, ranksep=1.0, fontname="Helvetica", pad=0.3,
+         label="Cas d'utilisation 3/3 — Module comptable (détachable : MODULE_COMPTABLE=0)", labelloc=t, fontsize=16];
+  node [fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=10, color="#555555", arrowhead=none];
+  Comptable [shape=none, image="acteur.png", imagepos=tc, labelloc=b, height=1.45, width=1.6, fixedsize=true, fontsize=12, label="Comptable"];
+  SuperAdmin [shape=none, image="acteur.png", imagepos=tc, labelloc=b, height=1.45, width=1.6, fixedsize=true, fontsize=12, label="Super-admin"];
+  Admin [shape=none, image="acteur.png", imagepos=tc, labelloc=b, height=1.45, width=1.6, fixedsize=true, fontsize=12, label="Admin"];
+  subgraph cluster_sys {
+    label="Système OMC"; labeljust=l; style=rounded; color="#1e5c4a"; penwidth=1.6; fontsize=13;
+      UC31 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Enregistrer un paiement reçu"];
+      UC32 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Saisir une facture d'achat"];
+      UC33 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Gérer le plan comptable,\nles journaux et les taux de TVA"];
+      UC34 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Créer et valider une écriture (OD)"];
+      UC35 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Contre-passer une écriture validée"];
+      UC36 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Rembourser une note de crédit\n(400 D / 550 C)"];
+      UC37 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Clôturer une période"];
+      UC38 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Consulter les états\n(journaux, grand livre, balance,\nbilan, résultat, état de TVA)"];
+      UC30 [shape=ellipse, style=filled, fillcolor="#fff3d1", color="#c2571b", label="Comptabiliser automatiquement\n(écriture ACH ou BAN)"];
+  }
+  { rank=min; Comptable; SuperAdmin; Admin; }
+  Comptable -> SuperAdmin [style=invis];
+  SuperAdmin -> Admin [style=invis];
+  Comptable -> UC31;
+  Comptable -> UC32;
+  Comptable -> UC33;
+  Comptable -> UC34;
+  Comptable -> UC35;
+  Comptable -> UC36;
+  Comptable -> UC37;
+  Comptable -> UC38;
+  SuperAdmin -> UC31;
+  SuperAdmin -> UC32;
+  SuperAdmin -> UC38;
+  Admin -> UC32;
+  Admin -> UC38;
+  UC31 -> UC30 [style=dashed, arrowhead=vee, color="#c2571b", fontcolor="#c2571b", label="«include»", constraint=false];
+  UC32 -> UC30 [style=dashed, arrowhead=vee, color="#c2571b", fontcolor="#c2571b", label="«include»", constraint=false];
+  UC36 -> UC30 [style=dashed, arrowhead=vee, color="#c2571b", fontcolor="#c2571b", label="«include»", constraint=false];
+}

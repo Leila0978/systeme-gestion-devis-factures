@@ -1,0 +1,55 @@
+// Cas d'utilisation 2/3 — Ventes (devis, factures, PEPPOL)
+// Rôles réels de l'application (backend/src/permissions/matrice.js) : super_admin, admin, comptable, client.
+// Rendu :  dot -Tpng cas-utilisation-2-ventes.dot -o cas-utilisation-2-ventes.png   (acteur.png doit être dans le même dossier)
+digraph CU {
+  graph [rankdir=LR, nodesep=0.3, ranksep=1.0, fontname="Helvetica", pad=0.3,
+         label="Cas d'utilisation 2/3 — Ventes (devis, factures, PEPPOL)", labelloc=t, fontsize=16];
+  node [fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=10, color="#555555", arrowhead=none];
+  Admin [shape=none, image="acteur.png", imagepos=tc, labelloc=b, height=1.45, width=1.6, fixedsize=true, fontsize=12, label="Admin"];
+  SuperAdmin [shape=none, image="acteur.png", imagepos=tc, labelloc=b, height=1.45, width=1.6, fixedsize=true, fontsize=12, label="Super-admin"];
+  Comptable [shape=none, image="acteur.png", imagepos=tc, labelloc=b, height=1.45, width=1.6, fixedsize=true, fontsize=12, label="Comptable"];
+  Client [shape=none, image="acteur.png", imagepos=tc, labelloc=b, height=1.45, width=1.6, fixedsize=true, fontsize=12, label="Client"];
+  Peppol [shape=none, image="acteur.png", imagepos=tc, labelloc=b, height=1.45, width=1.6, fixedsize=true, fontsize=12, label="Plateforme PEPPOL\n(Peppyrus)"];
+  Email [shape=none, image="acteur.png", imagepos=tc, labelloc=b, height=1.45, width=1.6, fixedsize=true, fontsize=12, label="Service e-mail"];
+  subgraph cluster_sys {
+    label="Système OMC"; labeljust=l; style=rounded; color="#1e5c4a"; penwidth=1.6; fontsize=13;
+      UC10 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Gérer les clients"];
+      UC11 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Gérer le catalogue de produits"];
+      UC13 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Créer / modifier un devis\n(lignes, taux de TVA, remise)"];
+      UC14 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Accepter ou refuser un devis"];
+      UC15 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Convertir un devis en facture\n(acompte, avancement, solde)"];
+      UC16 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Créer une note de crédit"];
+      UC17 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Envoyer une facture via PEPPOL"];
+      UC20 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Consulter les clients,\ndevis et factures"];
+      UC12 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Demander un devis"];
+      UC18 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Consulter ses devis et factures\n(télécharger le PDF)"];
+      UC19 [shape=ellipse, style=filled, fillcolor="#eef6f3", color="#1e5c4a", label="Consulter / modifier sa fiche"];
+    subgraph cluster_p1 { label="Module comptable"; style="rounded,dashed"; color="#888888"; fontsize=11;
+      UC30 [shape=ellipse, style=filled, fillcolor="#fff3d1", color="#c2571b", label="Comptabiliser automatiquement\n(écriture VEN ou NCV)"];
+    }
+  }
+  { rank=min; Admin; SuperAdmin; Comptable; Client; }
+  { rank=max; Peppol; Email; }
+  Admin -> SuperAdmin [style=invis];
+  SuperAdmin -> Comptable [style=invis];
+  Comptable -> Client [style=invis];
+  SuperAdmin -> Admin [arrowhead=onormal, color="#1e5c4a", fontcolor="#1e5c4a", label="hérite de", constraint=false];
+  Admin -> UC10;
+  Admin -> UC11;
+  Admin -> UC13;
+  Admin -> UC14;
+  Admin -> UC15;
+  Admin -> UC16;
+  Admin -> UC17;
+  Admin -> UC30 [style=invis];
+  Comptable -> UC20;
+  Client -> UC12;
+  Client -> UC18;
+  Client -> UC19;
+  UC17 -> Peppol [label="envoie l'XML UBL"];
+  UC15 -> Email [label="envoie le PDF"];
+  UC15 -> UC30 [style=dashed, arrowhead=vee, color="#c2571b", fontcolor="#c2571b", label="«include»", constraint=false];
+  UC16 -> UC30 [style=dashed, arrowhead=vee, color="#c2571b", fontcolor="#c2571b", label="«include»", constraint=false];
+  UC15 -> UC14 [style=dashed, arrowhead=vee, color="#c2571b", fontcolor="#c2571b", label="«include»\n(devis accepté)", constraint=false];
+}
