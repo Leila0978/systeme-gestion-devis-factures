@@ -6,7 +6,6 @@
 - Toutes les routes passent par `autoriser('ressource', 'action')`, y compris `/api/tva` (`etats`, L).
 - Écran : menus selon le rôle, page « Comptes et rôles », page « Accès refusé », message « Votre session a expiré ».
 - `backend/tests/b1-acces.test.js` : 27 tests (résultats dans `backend/tests/resultats-b1.json`).
-- Les anciens fichiers modifiés sont gardés dans `sauvegarde-avant-B1/`.
 
 ## Lancer (dans le terminal de VS Code, dossier du projet)
 1. Migration :  `psql -d omc_db -f database/migrations/b1_roles_comptable.sql`
