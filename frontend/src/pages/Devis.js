@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { PRODUITS } from '../utils/catalogue';
 import { euro } from '../utils/format';
 import axios from 'axios';
 import { peut } from '../permissions/droits';
@@ -29,13 +30,7 @@ const Devis = () => {
   const peutModifier = peut('devis', 'M');
   const peutCreer = peut('devis', 'C');
 
-  const produits = [
-    { id: 1, nom: 'Panneau Solaire Monocristallin 305W', prix: 224.95 },
-    { id: 2, nom: 'Aiko 445Wp Lichtgewicht', prix: 139.63 },
-    { id: 3, nom: 'Panneau Solaire Polycristallin 270W', prix: 164.95 },
-    { id: 4, nom: 'Onduleur Phoenix 12V/500W', prix: 189.00 },
-    { id: 5, nom: 'Batterie Lithium 12.8V 200Ah', prix: 1299.00 }
-  ];
+  const produits = PRODUITS;   // catalogue partagé avec la page Produits (utils/catalogue.js)
 
   useEffect(() => {
     fetchDevis();

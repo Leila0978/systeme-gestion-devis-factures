@@ -391,3 +391,21 @@ table { font-variant-numeric: tabular-nums; }
   .tableau-factures.cartes-mobile .cellule-client .discret { max-width: 180px; }
   .carte-section.sans-marge:has(> table.cartes-mobile) { background: transparent; box-shadow: none; border: 0; }
 }
+
+/* ============================== Produits ============================== */
+.grille-produits { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.carte-produit {
+  background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); box-shadow: var(--ombre);
+  padding: 18px; display: flex; flex-direction: column; gap: 8px;
+}
+.carte-produit-picto { width: 72px; height: 72px; border-radius: 14px; background: var(--creme); display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+.carte-produit .badge { align-self: flex-start; }
+.carte-produit h3 { font-size: 17px; color: var(--marine); margin: 2px 0 0; line-height: 1.25; }
+.carte-produit p { margin: 0; flex: 1; }
+.carte-produit-prix { font-size: 22px; font-weight: 700; color: var(--marine); font-variant-numeric: tabular-nums; margin-top: 6px; }
+.appel-devis {
+  margin-top: 18px; padding: 20px 22px; border-radius: var(--rayon); background: var(--creme); border: 1px solid #F3E3B8;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.appel-devis h2 { color: var(--marine); font-size: 19px; margin: 0 0 4px; }
+.appel-devis p { color: var(--texte-2); margin: 0; max-width: 560px; }
