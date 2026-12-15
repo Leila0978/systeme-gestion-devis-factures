@@ -1,6 +1,7 @@
 const { Devis, Client, LigneDevis, Facture } = require('../models');
 const transporter = require('../config/email');
 const { pdfFacture } = require('../utils/pdfFacture');
+const { archiverFacture } = require('../utils/archivage');
 const { QueryTypes } = require('sequelize');
 const { sequelize } = require('../config/database');
 const { ErreurMetier, repondreErreur } = require('../utils/erreursMetier');
@@ -434,12 +435,21 @@ exports.convertirEnFacture = async (req, res) => {
     return repondreErreur(res, error, 'conversion facture');
   }
 
+  // Point 2 : la facture émise est archivée (PDF + XML + empreinte SHA-256).
+  // Un échec n'annule pas la facture : elle sera archivée à son premier téléchargement.
+  let archive = null;
+  try {
+    archive = await archiverFacture(resultat.facture.id_facture, req.user.id_utilisateur);
+  } catch (e) {
+    console.error('Archivage de la facture :', e.message);
+  }
   // E-mail au client, après la transaction (TC-11 : un échec n'annule pas la facture)
   let emailEnvoye = false;
   try {
     const factureComplete = await Facture.findByPk(resultat.facture.id_facture, { include: [{ model: Client }] });
     if (factureComplete && factureComplete.Client && factureComplete.Client.email) {
-      const pdfBuffer = await pdfFacture(factureComplete.id_facture);   // même PDF que le téléchargement
+      // Le PDF archivé : exactement le même que le téléchargement
+      const pdfBuffer = archive ? archive.pdf : await pdfFacture(factureComplete.id_facture);
       await transporter.sendMail({
         from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
         to: factureComplete.Client.email,

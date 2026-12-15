@@ -8,6 +8,7 @@ router.get('/', autoriser('factures', 'L'), factureController.getAllFactures);  
 router.get('/:id/lignes', autoriser('factures', 'L'), factureController.getLignes);
 router.post('/:id/note-credit', autoriser('factures', 'C'), factureController.creerNoteCredit); // admin : note de crédit
 router.post('/:id/paiement', autoriser('paiements', 'C'), paiementController.enregistrer); // comptable : paiement reçu
-router.get('/:id/pdf', autoriser('factures', 'L'), factureController.generatePDF);
+router.get('/:id/pdf', autoriser('factures', 'L'), factureController.generatePDF);   // PDF archivé à l'émission
+router.get('/:id/archive', autoriser('factures', 'L'), factureController.verifierArchive); // point 2 : empreinte intacte ?
 
 module.exports = router;

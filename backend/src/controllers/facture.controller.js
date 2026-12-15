@@ -1,5 +1,6 @@
 const { Facture, Client, Devis, LigneDevis } = require('../models');
 const { pdfFacture } = require('../utils/pdfFacture');
+const { archiverFacture, verifierArchive } = require('../utils/archivage');
 const { filtreClient, refusAutreClient } = require('../permissions/proprietaire');
 const { QueryTypes } = require('sequelize');
 const { sequelize } = require('../config/database');
@@ -35,9 +36,18 @@ exports.generatePDF = async (req, res) => {
     const idClient = await filtreClient(req.user, 'factures');
     if (idClient !== null && facture.id_client !== idClient) return refusAutreClient(res);
 
-    // Un seul modèle de PDF (utils/pdfFacture.js), le même que la pièce jointe de l'e-mail
+    // Point 2 (archivage) : une facture émise est toujours téléchargée depuis son ARCHIVE
+    // (PDF gardé à l'émission, jamais recréé). Un brouillon reste un simple aperçu.
     const estNote = facture.type_document === 'note_credit';
-    const pdf = await pdfFacture(facture.id_facture);
+    let archive = null;
+    try {
+      archive = await archiverFacture(facture.id_facture, req.user.id_utilisateur);
+    } catch (e) {
+      // Table archive_facture absente (migration pas encore lancée) : PDF créé comme avant
+      console.error('Archivage indisponible :', e.message);
+    }
+    const pdf = archive ? archive.pdf : await pdfFacture(facture.id_facture);
+    if (archive) res.setHeader('X-Empreinte-SHA256', archive.pdf_sha256);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename=${estNote ? 'note-credit' : 'facture'}-${facture.numero_facture}.pdf`);
     res.send(pdf);
@@ -45,6 +55,19 @@ exports.generatePDF = async (req, res) => {
   } catch (error) {
     console.error('Erreur PDF:', error);
     res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Point 2 (archivage) : l'archive de cette facture a-t-elle été modifiée depuis l'émission ?
+exports.verifierArchive = async (req, res) => {
+  try {
+    const facture = await Facture.findByPk(req.params.id);
+    if (!facture) return res.status(404).json({ success: false, message: 'Facture non trouvée' });
+    const idClient = await filtreClient(req.user, 'factures');
+    if (idClient !== null && facture.id_client !== idClient) return refusAutreClient(res);
+    res.json({ success: true, data: await verifierArchive(facture.id_facture) });
+  } catch (error) {
+    repondreErreur(res, error, 'vérification de l\'archive');
   }
 };
 
@@ -184,8 +207,15 @@ exports.creerNoteCredit = async (req, res) => {
         `UPDATE facture SET montant_restant = GREATEST(COALESCE(montant_restant, 0) - :ttc, 0)
          WHERE id_facture = :id`, { ttc, id: orig.id_facture });
 
-      return { numero, ht, tva, ttc, ecriture: numeroEcriture, origine: orig.numero_facture };
+      return { id_facture: note.id_facture, numero, ht, tva, ttc, ecriture: numeroEcriture, origine: orig.numero_facture };
     });
+    // Point 2 : la note émise est archivée (PDF + XML + empreinte). Un échec n'annule pas la note :
+    // elle sera archivée à son premier téléchargement.
+    try {
+      await archiverFacture(resultat.id_facture, req.user.id_utilisateur);
+    } catch (e) {
+      console.error('Archivage de la note de crédit :', e.message);
+    }
     res.status(201).json({
       success: true,
       message: `Note de crédit ${resultat.numero} émise sur ${resultat.origine} (−${resultat.ttc.toFixed(2)} € TVAC)${resultat.ecriture ? ` et comptabilisée (écriture ${resultat.ecriture})` : ''}`,
