@@ -18,7 +18,7 @@ const Factures = () => {
   const peutCrediter = isAdmin && peut('factures', 'C');
   // Note de crédit : facture choisie, ses lignes, montant HT à créditer par ligne, motif
   const [nc, setNc] = useState(null);
-  // Paiement reçu : confirmé à la main par le comptable, avec sa date (séparation des tâches)
+  // Paiement reçu : enregistré par l'admin, avec sa date (demande du prof) ; le comptable le consulte
   const peutEncaisser = peut('paiements', 'C');
   const [paiement, setPaiement] = useState(null);   // { facture, date, montant, mode, reference }
   // Date locale AAAA-MM-JJ (toISOString passe en UTC et recule d'un jour en Belgique)

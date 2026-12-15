@@ -56,7 +56,7 @@ afterAll(async () => {
 describe('Paiement reçu', () => {
   test('P1 paiement partiel : 201, écriture créée, reste à payer diminué', async () => {
     const avant = await reste(F1);
-    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(CPT))
+    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(ADM))
       .send({ date: '2027-01-15', montant: 400, mode: 'virement', reference: `T-${S}-1` });
     expect(r.status).toBe(201);
     expect(r.body.data.numero_ecriture).toBeTruthy();
@@ -65,20 +65,20 @@ describe('Paiement reçu', () => {
 
   test('P2 paiement supérieur au reste à payer : refus 422, reste inchangé', async () => {
     const avant = await reste(F1);
-    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(CPT))
+    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(ADM))
       .send({ date: '2027-01-16', montant: 100000, mode: 'virement', reference: `T-${S}-2` });
     expect(r.status).toBe(422);
     expect(await reste(F1)).toBeCloseTo(avant, 2);
   });
 
   test('P3 montant nul : refus 422', async () => {
-    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(CPT))
+    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(ADM))
       .send({ date: '2027-01-16', montant: 0, mode: 'virement', reference: `T-${S}-3` });
     expect(r.status).toBe(422);
   });
 
   test('P4 date absente : refus 422', async () => {
-    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(CPT))
+    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(ADM))
       .send({ montant: 10, mode: 'virement', reference: `T-${S}-4` });
     expect(r.status).toBe(422);
   });
@@ -89,9 +89,15 @@ describe('Paiement reçu', () => {
     expect(r.status).toBe(403);
   });
 
+  test('P5b le comptable ne peut plus enregistrer un paiement (demande du prof) : 403', async () => {
+    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(CPT))
+      .send({ date: '2027-01-16', montant: 10, mode: 'virement', reference: `T-${S}-5b` });
+    expect(r.status).toBe(403);
+  });
+
   test('P6 paiement du solde : facture payée, reste à 0', async () => {
     const solde = await reste(F1);
-    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(CPT))
+    const r = await request(app).post(`/api/factures/${F1}/paiement`).set(bearer(ADM))
       .send({ date: '2027-01-20', montant: solde, mode: 'virement', reference: `T-${S}-6` });
     expect(r.status).toBe(201);
     const f = await facture(F1);

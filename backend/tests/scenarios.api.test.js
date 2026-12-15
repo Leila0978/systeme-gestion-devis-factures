@@ -3,7 +3,7 @@
  * et solde après acompte avec des montants qui posent un problème d'arrondi (test du prof).
  * Chaque scénario suit le parcours complet de l'application par l'API, avec les vrais rôles :
  *   inscription → demande de devis (client) → acceptation et facture (admin)
- *   → écriture comptable automatique → paiement (comptable) / PEPPOL / note de crédit.
+ *   → écriture comptable automatique → paiement (admin) / PEPPOL / note de crédit.
  * Lancer :  npm run test:scenarios
  * Prérequis : base omc_integ installée (README, install-mac.sh) et MODULE_COMPTABLE=1 ou absent.
  * Chaque lancement crée ses propres comptes (suffixe S) : les données de démonstration ne sont pas touchées.
@@ -113,8 +113,8 @@ describe('Scénario 2 — Client particulier : devis → facture → écriture �
     expect(r.body.code).toBe('C1');
   });
 
-  test('S11 le comptable enregistre le paiement complet : facture payée, reste à 0', async () => {
-    const r = await request(app).post(`/api/factures/${idFacture}/paiement`).set(bearer(CPT))
+  test('S11 l'admin enregistre le paiement complet : facture payée, reste à 0', async () => {
+    const r = await request(app).post(`/api/factures/${idFacture}/paiement`).set(bearer(ADM))
       .send({ date: '2027-01-15', montant: 1210, mode: 'virement', reference: `SC-${S}-P` });
     expect(r.status).toBe(201);
     expect(r.body.data.numero_ecriture).toBeTruthy();
