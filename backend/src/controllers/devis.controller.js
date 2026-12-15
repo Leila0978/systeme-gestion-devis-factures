@@ -443,36 +443,34 @@ exports.convertirEnFacture = async (req, res) => {
   } catch (e) {
     console.error('Archivage de la facture :', e.message);
   }
-  // E-mail au client, après la transaction (TC-11 : un échec n'annule pas la facture)
-  let emailEnvoye = false;
-  try {
-    const factureComplete = await Facture.findByPk(resultat.facture.id_facture, { include: [{ model: Client }] });
-    if (factureComplete && factureComplete.Client && factureComplete.Client.email) {
-      // Le PDF archivé : exactement le même que le téléchargement
-      const pdfBuffer = archive ? archive.pdf : await pdfFacture(factureComplete.id_facture);
-      await transporter.sendMail({
-        from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
-        to: factureComplete.Client.email,
-        subject: 'Votre facture ' + resultat.facture.numero_facture,
-        html: '<p>Bonjour,</p><p>Votre facture est en pièce jointe.</p><p>Montant : '
-          + parseFloat(resultat.facture.montant_ttc).toFixed(2).replace('.', ',') + ' €</p>',
-        attachments: [{ filename: 'facture-' + resultat.facture.numero_facture + '.pdf',
-          content: pdfBuffer, contentType: 'application/pdf' }]
-      });
-      emailEnvoye = true;
-    }
-  } catch (emailError) {
-    console.error('Erreur envoi email:', emailError.message);
-  }
-
+  // Réponse tout de suite : la facture est émise, comptabilisée et archivée.
+  // L'e-mail au client part ENSUITE, en arrière-plan (TC-11 : un échec n'annule pas la facture,
+  // et un serveur e-mail lent ou bloqué ne fait plus attendre l'écran « Émission en cours… »).
+  const emailPrevu = Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASSWORD);
   res.status(201).json({
     success: true,
     message: resultat.ecriture
       ? `Facture ${resultat.facture.numero_facture} émise et comptabilisée (écriture ${resultat.ecriture})`
-      : `Facture ${resultat.facture.numero_facture} émise`
-      + (emailEnvoye ? '' : ' — e-mail non envoyé'),
-    data: { ...resultat.facture, numero_ecriture: resultat.ecriture, email_envoye: emailEnvoye }
+      : `Facture ${resultat.facture.numero_facture} émise`,
+    data: { ...resultat.facture, numero_ecriture: resultat.ecriture, email_envoye: emailPrevu ? 'en_cours' : false }
   });
+
+  if (!emailPrevu) return;
+  (async () => {
+    const factureComplete = await Facture.findByPk(resultat.facture.id_facture, { include: [{ model: Client }] });
+    if (!factureComplete || !factureComplete.Client || !factureComplete.Client.email) return;
+    // Le PDF archivé : exactement le même que le téléchargement
+    const pdfBuffer = archive ? archive.pdf : await pdfFacture(factureComplete.id_facture);
+    await transporter.sendMail({
+      from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+      to: factureComplete.Client.email,
+      subject: 'Votre facture ' + resultat.facture.numero_facture,
+      html: '<p>Bonjour,</p><p>Votre facture est en pièce jointe.</p><p>Montant : '
+        + parseFloat(resultat.facture.montant_ttc).toFixed(2).replace('.', ',') + ' €</p>',
+      attachments: [{ filename: 'facture-' + resultat.facture.numero_facture + '.pdf',
+        content: pdfBuffer, contentType: 'application/pdf' }]
+    });
+  })().catch((e) => console.error('Erreur envoi email:', e.message));
 };
 
 exports.deleteDevis = async (req, res) => {
