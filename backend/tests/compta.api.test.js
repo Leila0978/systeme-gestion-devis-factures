@@ -187,3 +187,158 @@ describe('Balance et bilan', () => {
     expect(r.status).toBe(400);
   });
 });
+
+// B.4.2 - Tests API du compte de résultats
+// Darwin Cole - Partie 4
+// Référence : scénario du professeur sur la base de test neuve.
+// Les acomptes et leurs notes de crédit passent par le compte 46.
+
+describe('Compte de résultats', () => {
+
+    const route = '/api/comptabilite/resultat';
+
+    const verifierResultat = async (
+        du, au, produits, charges, resultat
+    ) => {
+        const r = await request(app)
+            .get(route)
+            .query({ du, au })
+            .set(bearer(CPT));
+
+        expect(r.status).toBe(200);
+        expect(r.body.success).toBe(true);
+        expect(r.body.data).toBeTruthy();
+
+        const d = r.body.data;
+
+        expect(String(d.date_debut).slice(0, 10)).toBe(du);
+        expect(String(d.date_fin).slice(0, 10)).toBe(au);
+
+        expect(parseFloat(d.total_produits))
+            .toBeCloseTo(produits, 2);
+
+        expect(parseFloat(d.total_charges))
+            .toBeCloseTo(charges, 2);
+
+        expect(parseFloat(d.resultat))
+            .toBeCloseTo(resultat, 2);
+    };
+
+    test('R1 septembre 2026 : résultat de -200 EUR', async () => {
+        await verifierResultat(
+            '2026-09-01', '2026-09-30', 0, 200, -200
+        );
+    });
+
+    test('R2 octobre 2026 : résultat nul', async () => {
+        await verifierResultat(
+            '2026-10-01', '2026-10-31', 0, 0, 0
+        );
+    });
+
+    test('R3 année 2026 : résultat conforme aux écritures validées', async () => {
+    const [lignes] = await sequelize.query(`
+        SELECT c.type, l.debit, l.credit
+        FROM ecriture e
+        JOIN ligne_ecriture l ON l.id_ecriture = e.id_ecriture
+        JOIN compte_comptable c ON c.id_compte = l.id_compte
+        WHERE e.date_ecriture BETWEEN '2026-01-01' AND '2026-12-31'
+        AND e.statut = 'validee'
+    `);
+
+    let produits = 0;
+    let charges = 0;
+
+    for (const ligne of lignes) {
+        const debit = Number(ligne.debit);
+        const credit = Number(ligne.credit);
+
+        if (ligne.type === 'produit') {
+            produits += credit - debit;
+        }
+
+        if (ligne.type === 'charge') {
+            charges += debit - credit;
+        }
+    }
+
+    await verifierResultat(
+        '2026-01-01',
+        '2026-12-31',
+        produits,
+        charges,
+        produits - charges
+    );
+});
+
+    test('R4 janvier 2026 : période sans écriture', async () => {
+        await verifierResultat(
+            '2026-01-01', '2026-01-31', 0, 0, 0
+        );
+    });
+
+    test('R5 dates inversées : refus 422', async () => {
+        const r = await request(app)
+            .get(route)
+            .query({
+                du: '2026-09-30',
+                au: '2026-09-01'
+            })
+            .set(bearer(CPT));
+
+        expect(r.status).toBe(422);
+        expect(r.body.success).toBe(false);
+        expect(r.body.message)
+            .toBe('Veuillez indiquer une periode valide.');
+    });
+
+    test('R6 date inexistante : refus 422', async () => {
+        const r = await request(app)
+            .get(route)
+            .query({
+                du: '2026-02-30',
+                au: '2026-03-31'
+            })
+            .set(bearer(CPT));
+
+        expect(r.status).toBe(422);
+        expect(r.body.success).toBe(false);
+        expect(r.body.message)
+            .toBe('Veuillez indiquer une periode valide.');
+    });
+
+    test('R7 date manquante : refus 422', async () => {
+        const r = await request(app)
+            .get(route)
+            .query({ du: '2026-09-01' })
+            .set(bearer(CPT));
+
+        expect(r.status).toBe(422);
+        expect(r.body.success).toBe(false);
+        expect(r.body.message)
+            .toBe('Veuillez indiquer une periode valide.');
+    });
+
+    test('R8 sans authentification : refus 401', async () => {
+        const r = await request(app)
+            .get(route)
+            .query({
+                du: '2026-09-01',
+                au: '2026-09-30'
+            });
+
+        expect(r.status).toBe(401);
+    });
+
+    test('R9 client non autorisé : refus 403', async () => {
+        const r = await request(app)
+            .get(route)
+            .query({
+                du: '2026-09-01',
+                au: '2026-09-30'
+            })
+            .set(bearer(CL));
+
+        expect(r.status).toBe(403);
+    });
+});
