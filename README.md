@@ -85,7 +85,7 @@ Un terminal pour chacun, à laisser ouvert. Sous Windows, écrire `npm.cmd` et n
 | Comptable | comptable@omc.be | Comptable123! |
 | Client | jean.dupont@example.com | client123 |
 
-Contrôle : sur une base neuve, connecté en admin, le tableau de bord affiche 7 clients, 10 devis et 11 factures émises (montant dû : 14 565,70 €).
+Contrôle : sur une base neuve, connecté en admin, le tableau de bord affiche 6 clients, 10 devis et 11 factures émises (montant dû : 14 565,70 €).
 
 ## 6. Tests automatiques
 
