@@ -162,6 +162,10 @@ exports.updateDevis = async (req, res) => {
   try {
     const devis = await Devis.findByPk(req.params.id);
     if (!devis) return res.status(404).json({ success: false, message: 'Devis non trouve' });
+    // Demande du prof : un devis accepté ne se modifie plus, même ses notes (on fait un avenant)
+    if (devis.statut === 'accepte') {
+      return res.status(422).json({ success: false, message: 'Un devis accepté ne se modifie pas (créer un avenant)' });
+    }
     await devis.update(req.body);
     res.json({ success: true, message: 'Devis mis a jour', data: devis });
   } catch (error) {

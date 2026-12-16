@@ -114,6 +114,14 @@ describe('Scénario 2 — Client particulier : devis → facture → écriture �
     expect(parseFloat(r.body.data.montant_ttc)).toBeCloseTo(1210, 2);
   });
 
+  test('S08b un devis accepté ne se modifie plus, même ses notes : 422', async () => {
+    const avant = await request(app).get(`/api/devis/${idDevis}`).set(bearer(ADM));
+    const r = await request(app).put(`/api/devis/${idDevis}`).set(bearer(ADM)).send({ notes: 'Notes modifiées après acceptation' });
+    expect(r.status).toBe(422);
+    const apres = await request(app).get(`/api/devis/${idDevis}`).set(bearer(ADM));
+    expect(apres.body.data.notes).toBe(avant.body.data.notes);
+  });
+
   test('S09 le client voit sa facture dans son espace', async () => {
     const liste = await factures(CL);
     expect(liste.map((f) => f.id_facture)).toContain(idFacture);
