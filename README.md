@@ -45,7 +45,6 @@ $psql = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
 & $psql -U postgres -d omc_integ -f test/etape5_donnees_demo.sql
 & $psql -U postgres -d omc_integ -f test/scenario_prof.sql
 & $psql -U postgres -d omc_integ -f test/donnees_bilan_annuel.sql
-& $psql -U postgres -d omc_integ -f ../deploiement/vendeur-peppyrus.sql
 ```
 
 Aucune ligne ne doit afficher le mot `ERROR` (les lignes `NOTICE` sont normales). La ligne `DROP DATABASE` efface une ancienne base `omc_integ` : elle sert à repartir de zéro.
