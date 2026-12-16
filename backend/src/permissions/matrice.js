@@ -40,12 +40,13 @@ const MATRICE = {
   achats:                { super_admin: 'CL',  admin: 'CL',  comptable: 'CL',  client: ''   },
   produits:              { super_admin: 'CLM', admin: 'CLM', comptable: 'L',   client: 'L'  },
   // Plan comptable, journaux, paramètres TVA, périodes
-  comptabilite:          { super_admin: 'L',   admin: 'L',   comptable: 'CLM', client: ''   },
+  // Demande du prof : seuls le comptable et le super-admin voient la comptabilité et la TVA (plus l'admin)
+  comptabilite:          { super_admin: 'L',   admin: '',    comptable: 'CLM', client: ''   },
   // Écritures et lignes d'écriture (pas de suppression : correction par contre-écriture)
-  ecritures:             { super_admin: 'L',   admin: 'L',   comptable: 'CLV', client: ''   },
+  ecritures:             { super_admin: 'L',   admin: '',    comptable: 'CLV', client: ''   },
   cloture:               { super_admin: '',    admin: '',    comptable: 'V',   client: ''   },
   // Grand livre, balance, bilan, résultat, état de TVA
-  etats:                 { super_admin: 'L',   admin: 'L',   comptable: 'L',   client: ''   }
+  etats:                 { super_admin: 'L',   admin: '',    comptable: 'L',   client: ''   }
 };
 
 const LIBELLES_RESSOURCES = {

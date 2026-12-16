@@ -92,7 +92,7 @@ describe('Périodicité mensuelle', () => {
 describe('Droits d\'accès (matrice 5.1)', () => {
   test('sans jeton : 401', async () => { expect((await request(app).get(T4)).status).toBe(401); });
   test('client : 403', async () => { expect((await request(app).get(T4).set(client)).status).toBe(403); });
-  test('admin : lecture autorisée', async () => { expect((await request(app).get(T4).set(admin)).status).toBe(200); });
+  test('admin : lecture refusée (403), seuls le comptable et le super-admin lisent la TVA', async () => { expect((await request(app).get(T4).set(admin)).status).toBe(403); });
   test('admin : modification du paramètre refusée (403)', async () => {
     expect((await request(app).put('/api/tva/parametres').set(admin).send({ periodicite_tva: 'mensuelle' })).status).toBe(403);
   });
