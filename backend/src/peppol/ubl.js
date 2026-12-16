@@ -74,6 +74,12 @@ function genererUbl(doc, vendeur) {
   const emission = dateIso(facture.dateEmission) || dateIso(new Date());
   const echeance = dateIso(facture.dateEcheance) || ajouterJours(emission, Number(vendeur.delai_paiement_j ?? 30));
   const bceVendeur = normaliserBce(vendeur.numero_entreprise);
+  // Adresse PEPPOL du vendeur (EndpointID) : son identifiant de participant enregistré chez le point
+  // d'accès (societe.identifiant_peppol, ex. « 0208:0777000089 » attribué par Peppyrus en test) ;
+  // à défaut, son numéro d'entreprise.
+  const endpointVendeur = vendeur.identifiant_peppol
+    ? String(vendeur.identifiant_peppol).trim().replace(/^\d{4}:/, '')
+    : bceVendeur;
   const bceClient = normaliserBce(client.numeroEntreprise);
 
   const sousTotaux = ventilation.parTaux.map((g) => `
@@ -123,7 +129,7 @@ function genererUbl(doc, vendeur) {
   <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
   <cbc:BuyerReference>${esc(facture.numero)}</cbc:BuyerReference>
   <cac:AccountingSupplierParty>${partie({
-    endpoint: bceVendeur, nom: vendeur.raison_sociale, rue: vendeur.rue, codePostal: vendeur.code_postal,
+    endpoint: endpointVendeur, nom: vendeur.raison_sociale, rue: vendeur.rue, codePostal: vendeur.code_postal,
     ville: vendeur.ville, pays: vendeur.pays, tva: String(vendeur.numero_tva).toUpperCase(), bce: bceVendeur,
   })}
   </cac:AccountingSupplierParty>
