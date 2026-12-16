@@ -25,6 +25,7 @@ export const estConnecte = () => Boolean(localStorage.getItem('token'));
 export const deconnecter = (message) => {
   localStorage.removeItem('token');
   localStorage.removeItem('user');
-  if (message) sessionStorage.setItem('messageConnexion', message);
+  // Seul un vrai texte est affiché sur la page de connexion (jamais « [object Object] »)
+  if (typeof message === 'string' && message) sessionStorage.setItem('messageConnexion', message);
   window.location.href = '/login';
 };
