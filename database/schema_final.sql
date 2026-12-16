@@ -1,11 +1,11 @@
 -- =====================================================================
 -- Anneessens & Co : devis, factures et module comptable
--- Schéma final de la base (PostgreSQL) : 25 tables
+-- Schéma final de la base (PostgreSQL) : 26 tables
 --
 --   1. Personnes et entreprise    client, utilisateur, societe, fournisseur
 --   2. Références                 taux_tva, prestation_service
 --   3. Devis et avenants          devis, ligne_devis, avenant, ligne_avenant
---   4. Factures de vente          facture, ligne_facture
+--   4. Factures de vente          facture, ligne_facture, archive_facture
 --   5. Factures d'achat           facture_achat, ligne_facture_achat
 --   6. Comptabilité               exercice, periode, journal, compte_comptable,
 --                                 ecriture, ligne_ecriture
@@ -262,6 +262,26 @@ CREATE TABLE ligne_facture (
     id_facture                INTEGER NOT NULL REFERENCES facture(id_facture) ON DELETE CASCADE,
     id_prestation             INTEGER REFERENCES prestation_service(id_prestation) ON DELETE RESTRICT,  -- facultatif
     id_taux                   INTEGER NOT NULL REFERENCES taux_tva(id_taux)
+);
+
+-- Archive légale : copie exacte (PDF et XML) de chaque facture émise, avec empreinte SHA-256.
+-- Une seule archive par facture ; elle ne se modifie et ne se supprime jamais (trigger dans
+-- migrations/archivage_factures.sql). XML seulement pour un client professionnel.
+CREATE TABLE archive_facture (
+    id_archive   SERIAL PRIMARY KEY,
+    id_facture   INTEGER NOT NULL UNIQUE REFERENCES facture(id_facture) ON DELETE RESTRICT,
+    pdf          BYTEA NOT NULL,
+    pdf_sha256   CHAR(64) NOT NULL,
+    xml          TEXT,
+    xml_sha256   CHAR(64),
+    archive_le   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    archive_par  INTEGER REFERENCES utilisateur(id_utilisateur) ON DELETE SET NULL,
+    -- numéro et montants au moment de l'émission : v_controle_archives les compare à la facture actuelle
+    numero_facture VARCHAR(50),
+    montant_ht   NUMERIC(12,2),
+    montant_tva  NUMERIC(12,2),
+    montant_ttc  NUMERIC(12,2),
+    CONSTRAINT ck_archive_xml CHECK ((xml IS NULL) = (xml_sha256 IS NULL))
 );
 
 -- =====================================================================
