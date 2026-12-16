@@ -4,7 +4,7 @@ Application de gestion pour une entreprise de panneaux solaires : clients, devis
 
 **Architecture trois tiers :** écrans React (navigateur, aussi sur téléphone) → serveur Node.js / Express (l'API : droits et règles) → base PostgreSQL. Le serveur parle aussi à deux services extérieurs : le service e-mail et la plateforme PEPPOL de test.
 
-Ce guide a été suivi et vérifié le 15/12/2026 sur Windows, avec la version de `main`. Pour un Mac, voir la section 10.
+Ce guide a été suivi et vérifié le 16/12/2026 sur Windows, avec la version de `main`. Pour un Mac, voir la section 10.
 
 ## 1. Prérequis
 
@@ -42,6 +42,7 @@ $psql = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
 & $psql -U postgres -d omc_integ -f migrations/ecritures_acompte_achat.sql
 & $psql -U postgres -d omc_integ -f migrations/etape5_peppol.sql
 & $psql -U postgres -d omc_integ -f migrations/archivage_factures.sql
+& $psql -U postgres -d omc_integ -f migrations/exercice_date_libre.sql
 & $psql -U postgres -d omc_integ -f test/etape5_donnees_demo.sql
 & $psql -U postgres -d omc_integ -f test/scenario_prof.sql
 & $psql -U postgres -d omc_integ -f test/donnees_bilan_annuel.sql
@@ -95,12 +96,23 @@ Depuis le dossier `backend` :
 npm.cmd run test:b1       # rôles et droits (partie 1)
 npm.cmd run test:compta   # paiement, note de crédit, balance, bilan (partie 2)
 npm.cmd run test:scenarios # scénarios complets : inscription, particulier, professionnel (23 tests)
-npm.cmd run test:ecritures # acompte, solde, notes de crédit vente et achat, amortissement, emprunt (18 tests)
+npm.cmd run test:ecritures # acompte, solde, notes de crédit vente et achat, amortissement, emprunt (19 tests)
 npm.cmd run test:archivage # archivage légal : PDF/XML figés, modification en base détectée (11 tests)
 npm.cmd run test:concordance # mêmes montants dans le PDF, le XML et la base (4 tests)
 npm.cmd run test:peppol   # PEPPOL (partie 5) ; psql doit être dans le PATH
-npm.cmd run test:tva      # calculs et état de TVA (partie 3)
+npm.cmd run test:tva      # calculs et état de TVA (partie 3), sur la base omc_tva (voir ci-dessous)
 npm.cmd run test:peppyrus # connecteur Peppyrus, sans réseau : 6 essais
+```
+
+`test:tva` utilise sa propre base de test, `omc_tva`. La créer une fois, depuis le dossier `database`, dans le terminal de la section 2 :
+
+```powershell
+& $psql -U postgres -c "DROP DATABASE IF EXISTS omc_tva WITH (FORCE);"
+& $psql -U postgres -c "CREATE DATABASE omc_tva;"
+& $psql -U postgres -d omc_tva -f schema.sql
+& $psql -U postgres -d omc_tva -f test/00_echafaudage_partie2_TEST.sql
+& $psql -U postgres -d omc_tva -f 10_tva_etat.sql
+& $psql -U postgres -d omc_tva -f test/20_jeu_test_tva_T4_2026.sql
 ```
 
 Les tests ajoutent des données à la base : avant une démonstration, refaire la section 2.
