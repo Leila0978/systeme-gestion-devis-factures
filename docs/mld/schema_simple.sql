@@ -1,4 +1,4 @@
--- Schéma simplifié de la base : 25 tables, écrites comme dans le cours
+-- Schéma simplifié de la base : 26 tables, écrites comme dans le cours
 -- (les colonnes, puis la clé primaire, puis les clés étrangères)
 --
 -- SERIAL = numéro automatique (COUNTER dans le cours)
@@ -255,6 +255,26 @@ CREATE TABLE ligne_facture
     CONSTRAINT fk_ligne_facture_facture FOREIGN KEY (id_facture) REFERENCES facture(id_facture),
     CONSTRAINT fk_ligne_facture_prestation FOREIGN KEY (id_prestation) REFERENCES prestation_service(id_prestation),
     CONSTRAINT fk_ligne_facture_taux FOREIGN KEY (id_taux) REFERENCES taux_tva(id_taux)
+);
+
+-- Copie exacte (PDF et XML) de chaque facture émise, avec son empreinte SHA-256
+CREATE TABLE archive_facture
+(
+    id_archive   SERIAL,
+    id_facture   INTEGER NOT NULL,
+    pdf          BYTEA NOT NULL,
+    pdf_sha256   CHAR(64) NOT NULL,
+    xml          TEXT,
+    xml_sha256   CHAR(64),
+    archive_le   TIMESTAMPTZ NOT NULL,
+    archive_par  INTEGER,
+    numero_facture VARCHAR(50),
+    montant_ht   DECIMAL(12,2),
+    montant_tva  DECIMAL(12,2),
+    montant_ttc  DECIMAL(12,2),
+    CONSTRAINT pk_archive_facture PRIMARY KEY (id_archive),
+    CONSTRAINT fk_archive_facture_facture FOREIGN KEY (id_facture) REFERENCES facture(id_facture),
+    CONSTRAINT fk_archive_facture_utilisateur FOREIGN KEY (archive_par) REFERENCES utilisateur(id_utilisateur)
 );
 
 
