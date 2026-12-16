@@ -150,9 +150,10 @@ BEGIN
     ARRAY['2410','550'], ARRAY[18000,0]::NUMERIC[], ARRAY[0,18000]::NUMERIC[]);
 
   -- Ventes
-  v_d := pg_temp.devis(v_lemaire, DATE '2027-03-12', 8400, 'Installation photovoltaïque 24 panneaux');
-  v_f := pg_temp.facturer(v_d, DATE '2027-03-12', 'acompte', 30);
-  PERFORM enregistrer_paiement(v_f, DATE '2027-03-20', (SELECT montant_ttc FROM facture WHERE id_facture = v_f), 'virement', 'Lemaire acompte', v_compta);
+  -- Le scénario du prof attend 168 € de TVA au T1 2027 : aucune facture ni achat de ce jeu en janvier-mars
+  v_d := pg_temp.devis(v_lemaire, DATE '2027-04-02', 8400, 'Installation photovoltaïque 24 panneaux');
+  v_f := pg_temp.facturer(v_d, DATE '2027-04-02', 'acompte', 30);
+  PERFORM enregistrer_paiement(v_f, DATE '2027-04-20', (SELECT montant_ttc FROM facture WHERE id_facture = v_f), 'virement', 'Lemaire acompte', v_compta);
   v_f := pg_temp.facturer(v_d, DATE '2027-05-20', 'solde', 100);
   PERFORM enregistrer_paiement(v_f, DATE '2027-06-10', (SELECT montant_ttc FROM facture WHERE id_facture = v_f), 'virement', 'Lemaire solde', v_compta);
 
@@ -181,8 +182,8 @@ BEGIN
   PERFORM enregistrer_paiement(v_f, DATE '2027-12-20', (SELECT montant_ttc FROM facture WHERE id_facture = v_f), 'virement', 'SolarPro acompte bornes', v_compta);
 
   -- Achats, note de crédit d'achat et paiements fournisseurs
-  PERFORM pg_temp.achat('SolarParts NV', 'SP-2027-0302', DATE '2027-03-02', 5200, 'Panneaux et fixations');
-  PERFORM pg_temp.ecriture('BAN', DATE '2027-03-30', 'Paiement SolarParts SP-2027-0302',
+  PERFORM pg_temp.achat('SolarParts NV', 'SP-2027-0402', DATE '2027-04-02', 5200, 'Panneaux et fixations');
+  PERFORM pg_temp.ecriture('BAN', DATE '2027-04-30', 'Paiement SolarParts SP-2027-0402',
     ARRAY['440','550'], ARRAY[6292,0]::NUMERIC[], ARRAY[0,6292]::NUMERIC[]);
   v_a := pg_temp.achat('SolarParts NV', 'SP-2027-0601', DATE '2027-06-01', 7400, 'Onduleurs et câblage');
   PERFORM pg_temp.achat('SolarParts NV', 'SP-NC-2027-0610', DATE '2027-06-10', 400, 'Onduleur défectueux repris', v_a);
