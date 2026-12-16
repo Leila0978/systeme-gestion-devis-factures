@@ -186,6 +186,18 @@ describe('Balance et bilan', () => {
     const r = await request(app).get('/api/comptabilite/bilan?exercice=1&date=2027-02-30').set(bearer(CPT));
     expect(r.status).toBe(400);
   });
+
+  test('B6 bilan d\'un exercice qui n\'existe pas : 404 « Exercice introuvable »', async () => {
+    const r = await request(app).get('/api/comptabilite/bilan?exercice=999999&date=2027-12-31').set(bearer(CPT));
+    expect(r.status).toBe(404);
+    expect(r.body.message).toBe('Exercice introuvable');
+  });
+
+  test('B7 états d\'un exercice qui n\'existe pas : 404 « Exercice introuvable »', async () => {
+    const r = await request(app).get('/api/comptabilite/etats?exercice=999999&date=2027-12-31').set(bearer(CPT));
+    expect(r.status).toBe(404);
+    expect(r.body.message).toBe('Exercice introuvable');
+  });
 });
 
 // B.4.2 - Tests API du compte de résultats

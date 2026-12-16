@@ -44,6 +44,15 @@ exports.getBalance = async (req, res) => {
     }
 };
 
+// Un exercice demandé qui n'existe pas est refusé (404) au lieu d'un bilan à 0
+const exerciceExiste = async (exercice) => {
+    const [r] = await sequelize.query(
+        'SELECT 1 AS ok FROM exercice WHERE id_exercice = CAST(:exercice AS INTEGER)',
+        { replacements: { exercice }, type: QueryTypes.SELECT });
+    return !!r;
+};
+const EXERCICE_INTROUVABLE = { success: false, message: 'Exercice introuvable' };
+
 // Consultation du bilan a une date donnee
 exports.getBilan = async (req, res) => {
     try {
@@ -74,6 +83,10 @@ exports.getBilan = async (req, res) => {
                 success: false,
                 message: 'Date invalide'
             });
+        }
+
+        if (!(await exerciceExiste(exercice))) {
+            return res.status(404).json(EXERCICE_INTROUVABLE);
         }
 
         const data = await sequelize.query(
@@ -158,6 +171,9 @@ exports.getEtats = async (req, res) => {
         const { exercice, date } = req.query;
         if (!/^\d+$/.test(String(exercice || '')) || !dateValide(date)) {
             return res.status(400).json({ success: false, message: 'Paramètres requis : exercice et date (AAAA-MM-JJ)' });
+        }
+        if (!(await exerciceExiste(exercice))) {
+            return res.status(404).json(EXERCICE_INTROUVABLE);
         }
         const comptes = await sequelize.query(
             `SELECT j.numero_compte, j.nom_compte, c.classe, c.type,
