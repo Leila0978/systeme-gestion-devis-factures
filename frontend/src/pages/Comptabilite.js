@@ -104,7 +104,7 @@ export default function Comptabilite() {
     setChargement(true); setErreur('');
     Promise.all([
       axios.get('/api/comptabilite/journaux', { ...config, params: { du, au: date } }),
-      axios.get('/api/comptabilite/etats', { ...config, params: { exercice, date } })
+      axios.get('/api/comptabilite/etats', { ...config, params: { exercice, date, du } })
     ]).then(([j, e]) => { setLignes(j.data.data || []); setEtats(e.data.data); })
       .catch((e) => setErreur(e.response?.data?.message || e.message))
       .finally(() => setChargement(false));
@@ -186,6 +186,7 @@ export default function Comptabilite() {
     );
   }, [comptesPeriode]);
   const comptes = etats?.comptes || [];
+  const comptesGrandLivre = etats?.comptesGrandLivre || [];
   const comptesBilan = etats?.comptesBilan || [];
   const totalDebit = comptes.reduce((s, c) => s + n(c.total_debit), 0);
   const totalCredit = comptes.reduce((s, c) => s + n(c.total_credit), 0);
@@ -269,7 +270,7 @@ export default function Comptabilite() {
               </label>
             </>
           ) : (
-                       <>
+            <>
               {(onglet === 'journaux' || onglet === 'grand-livre') && (
                 <label>Du
                   <input
@@ -303,7 +304,7 @@ export default function Comptabilite() {
             <label>Compte
               <select value={compte} onChange={(e) => setCompte(e.target.value)}>
                 <option value="">Tous les comptes</option>
-                {comptes.map((c) => <option key={c.numero_compte} value={c.numero_compte}>{c.numero_compte} · {c.nom_compte}</option>)}
+                {comptesGrandLivre.map((c) => <option key={c.numero_compte} value={c.numero_compte}>{c.numero_compte} · {c.nom_compte}</option>)}
               </select>
             </label>
           )}
@@ -359,8 +360,8 @@ export default function Comptabilite() {
 
         {!chargement && onglet === 'grand-livre' && (
           <div className="pile">
-            {comptes.filter((c) => !compte || c.numero_compte === compte).map((c) => {
-              let solde = 0;
+            {comptesGrandLivre.filter((c) => !compte || c.numero_compte === compte).map((c) => {
+              let solde = n(c.solde_ouverture);
               const mouvements = lignes.filter((l) => l.numero_compte === c.numero_compte);
               return (
                 <section key={c.numero_compte} className="carte-section sans-marge">
@@ -368,6 +369,20 @@ export default function Comptabilite() {
                   <table className="tableau">
                     <thead><tr><th>Date</th><th>Écriture</th><th>Libellé</th><th className="num">Débit</th><th className="num">Crédit</th><th className="num">Solde</th></tr></thead>
                     <tbody>
+                      {n(c.solde_ouverture) !== 0 && (
+                        <tr>
+                          <td>—</td>
+                          <td>—</td>
+                          <td><strong>Solde d'ouverture</strong></td>
+                          <td></td>
+                          <td></td>
+                          <td className="num fort">
+                            {euro(Math.abs(n(c.solde_ouverture)))}
+                            {' '}
+                            {n(c.solde_ouverture) >= 0 ? 'D' : 'C'}
+                          </td>
+                        </tr>
+                      )}
                       {mouvements.map((l, i) => {
                         solde += n(l.debit) - n(l.credit);
                         return (
@@ -416,11 +431,11 @@ export default function Comptabilite() {
               <table className="tableau">
                 <tbody>
                   {comptesBilan.filter((c) => c.type === 'actif').map((c) => (
-                  <tr key={c.numero_compte}>
-                    <td className="code">{c.numero_compte}</td>
-                    <td>{c.nom_compte}</td>
-                    <td className="num">{euro(c.solde)}</td>
-                  </tr>
+                    <tr key={c.numero_compte}>
+                      <td className="code">{c.numero_compte}</td>
+                      <td>{c.nom_compte}</td>
+                      <td className="num">{euro(c.solde)}</td>
+                    </tr>
                   ))}
                 </tbody>
                 <tfoot>

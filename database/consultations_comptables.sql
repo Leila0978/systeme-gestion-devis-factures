@@ -22,23 +22,35 @@ WHERE e.statut = 'validee';
 
 -- B.4.1 : Consultation du grand livre
 
+-- B.4.1 : Consultation du grand livre
+-- Les comptes de bilan conservent leurs soldes antérieurs.
+-- Les comptes de charges et produits repartent à chaque exercice.
+
 CREATE OR REPLACE VIEW v_grand_livre AS
 SELECT
-    id_exercice,
-    numero_compte,
-    nom_compte,
-    date_ecriture,
-    numero_ecriture,
-    libelle,
-    debit,
-    credit,
-    SUM(debit - credit) OVER (
-        PARTITION BY id_exercice, numero_compte
-        ORDER BY date_ecriture, id_ecriture,
-                 id_ligne_ecriture
+    j.id_exercice,
+    j.numero_compte,
+    j.nom_compte,
+    j.date_ecriture,
+    j.numero_ecriture,
+    j.libelle,
+    j.debit,
+    j.credit,
+    SUM(j.debit - j.credit) OVER (
+        PARTITION BY
+            j.numero_compte,
+            CASE
+                WHEN c.type::text IN ('actif', 'passif')
+                THEN 0
+                ELSE j.id_exercice
+            END
+        ORDER BY j.date_ecriture, j.id_ecriture,
+                 j.id_ligne_ecriture
         ROWS UNBOUNDED PRECEDING
     ) AS solde_cumule
-FROM v_journaux;
+FROM v_journaux j
+JOIN compte_comptable c
+    ON j.numero_compte = c.numero;
 
 -- B.4.1 : Consultation de la balance
 

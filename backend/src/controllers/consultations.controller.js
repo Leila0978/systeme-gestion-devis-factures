@@ -137,8 +137,10 @@ exports.creerExercice = async (req, res) => {
                     (SELECT COUNT(*)::INT FROM periode p WHERE p.id_exercice = e.id_exercice) AS nb_trimestres
              FROM exercice e WHERE e.id_exercice = :id`,
             { replacements: { id: r.id }, type: QueryTypes.SELECT });
-        res.status(201).json({ success: true, data: ex,
-            message: `Exercice du ${date_debut.split('-').reverse().join('/')} au ${date_fin.split('-').reverse().join('/')} créé (${ex.nb_trimestres} trimestres)` });
+        res.status(201).json({
+            success: true, data: ex,
+            message: `Exercice du ${date_debut.split('-').reverse().join('/')} au ${date_fin.split('-').reverse().join('/')} créé (${ex.nb_trimestres} trimestres)`
+        });
     } catch (e) { repondreErreur(res, e, "création d'exercice"); }
 };
 
@@ -168,12 +170,49 @@ exports.getJournaux = async (req, res) => {
 // États à une date : balance par compte (classe et type), bilan et compte de résultats
 exports.getEtats = async (req, res) => {
     try {
-        const { exercice, date } = req.query;
+        const { exercice, date, du } = req.query;
         if (!/^\d+$/.test(String(exercice || '')) || !dateValide(date)) {
             return res.status(400).json({ success: false, message: 'Paramètres requis : exercice et date (AAAA-MM-JJ)' });
         }
         if (!(await exerciceExiste(exercice))) {
             return res.status(404).json(EXERCICE_INTROUVABLE);
+        }
+        // Vérification de la période du grand livre
+        if (du !== undefined && (
+            !dateValide(du) ||
+            new Date(du + 'T00:00:00Z').toISOString().slice(0, 10) !== du ||
+            du.startsWith('0000-') ||
+            du > date
+        )) {
+            return res.status(400).json({
+                success: false,
+                message: 'Date de début invalide'
+            });
+        }
+        // Vérification des bornes de l'exercice
+        if (du !== undefined) {
+            const [ex] = await sequelize.query(
+                `SELECT date_debut::TEXT AS date_debut,
+                date_fin::TEXT AS date_fin
+         FROM exercice
+         WHERE id_exercice = CAST(:exercice AS INTEGER)`,
+                {
+                    replacements: { exercice },
+                    type: QueryTypes.SELECT
+                }
+            );
+
+            if (
+                du < ex.date_debut ||
+                date > ex.date_fin ||
+                date < ex.date_debut ||
+                new Date(date + 'T00:00:00Z').toISOString().slice(0, 10) !== date
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "La période doit appartenir à l'exercice sélectionné"
+                });
+            }
         }
         const comptes = await sequelize.query(
             `SELECT j.numero_compte, j.nom_compte, c.classe, c.type,
@@ -198,7 +237,42 @@ exports.getEtats = async (req, res) => {
      ORDER BY j.numero_compte`,
             { replacements: { date }, type: QueryTypes.SELECT }
         );
-
+        // Grand livre : calcul des soldes d'ouverture
+        const comptesGrandLivre = await sequelize.query(
+            `SELECT
+        j.numero_compte,
+        j.nom_compte,
+        c.type,
+        SUM(
+            CASE
+                WHEN j.date_ecriture < COALESCE(
+                    CAST(:du AS DATE), x.date_debut
+                )
+                THEN j.debit - j.credit
+                ELSE 0
+            END
+        ) AS solde_ouverture
+     FROM v_journaux j
+     JOIN compte_comptable c
+        ON c.numero = j.numero_compte
+     JOIN exercice x
+        ON x.id_exercice = CAST(:exercice AS INTEGER)
+     WHERE j.date_ecriture <= CAST(:date AS DATE)
+       AND (
+           c.type::text IN ('actif', 'passif')
+           OR j.id_exercice = x.id_exercice
+       )
+     GROUP BY j.numero_compte, j.nom_compte, c.type
+     ORDER BY j.numero_compte`,
+            {
+                replacements: {
+                    exercice,
+                    date,
+                    du: du || null
+                },
+                type: QueryTypes.SELECT
+            }
+        );
         bilan.resultat_anterieur =
             Number(bilan.total_passif) -
             Number(bilan.total_dettes) -
@@ -206,7 +280,7 @@ exports.getEtats = async (req, res) => {
 
         res.json({
             success: true,
-            data: { comptes, bilan, comptesBilan }
+            data: { comptes, bilan, comptesBilan, comptesGrandLivre }
         });
     } catch (e) { erreur(res, e); }
 };
